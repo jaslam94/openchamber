@@ -99,16 +99,15 @@ export const PasskeySettings: React.FC = () => {
   }, [loadPasskeys, supportState.supported, t]);
 
   const handleRegisterPasskey = React.useCallback(async () => {
+    if (!supportState.supported) {
+      toast.message(t('settings.openchamber.passkeys.state.httpsRequired'));
+      return;
+    }
+
     if (!status.enabled) {
       const message = t('settings.openchamber.passkeys.toast.enableUiPasswordFirst');
       setErrorMessage(message);
       toast.message(message);
-      return;
-    }
-
-    if (!supportState.supported) {
-      setErrorMessage(supportState.reason);
-      toast.message(supportState.reason);
       return;
     }
 
@@ -138,7 +137,7 @@ export const PasskeySettings: React.FC = () => {
     } finally {
       setIsRegistering(false);
     }
-  }, [isRegistering, loadPasskeys, status.enabled, supportState.reason, supportState.supported, t]);
+  }, [isRegistering, loadPasskeys, status.enabled, supportState.supported, t]);
 
   const handleRevokePasskey = React.useCallback(async (id: string) => {
     setRevokingId(id);
@@ -247,19 +246,15 @@ export const PasskeySettings: React.FC = () => {
           </Button>
         </SettingsFieldRow>
 
-        {!status.enabled && (
+        {(!supportState.supported || !status.enabled) && (
           <p className="typography-meta text-muted-foreground">
-            {t('settings.openchamber.passkeys.state.uiPasswordRequired')}
+            {t(supportState.supported
+              ? 'settings.openchamber.passkeys.state.uiPasswordRequired'
+              : 'settings.openchamber.passkeys.state.httpsRequired')}
           </p>
         )}
 
-        {status.enabled && !supportState.supported && (
-          <p className="typography-meta text-muted-foreground">
-            {supportState.reason}
-          </p>
-        )}
-
-        {isLoading ? (
+        {!supportState.supported ? null : isLoading ? (
           <p className="typography-meta text-muted-foreground">{t('settings.openchamber.passkeys.state.loading')}</p>
         ) : passkeys.length === 0 ? (
           <p className="typography-meta text-muted-foreground">{t('settings.openchamber.passkeys.state.noneSaved')}</p>
