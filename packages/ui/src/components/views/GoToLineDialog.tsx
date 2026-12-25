@@ -197,7 +197,6 @@ export function GoToLineDialog({ open, onOpenChange, viewRef, variant = 'overlay
     return (
       <div
         ref={panelRef}
-        data-editor-overlay
         className="ms-1 flex h-6 items-center gap-1"
       >
         <Input
@@ -240,7 +239,6 @@ export function GoToLineDialog({ open, onOpenChange, viewRef, variant = 'overlay
   return (
     <div
       ref={panelRef}
-      data-editor-overlay
       className={cn(
         'absolute inset-s-3 top-3 z-40 w-[min(32rem,calc(100%-1.5rem))] oc-glass-popover oc-glass-floating rounded-[var(--oc-radius-panel)] p-2.5 transition-[opacity,transform] motion-reduce:transition-none',
         open ? 'pointer-events-auto translate-y-0 opacity-100' : 'pointer-events-none -translate-y-1 opacity-0',

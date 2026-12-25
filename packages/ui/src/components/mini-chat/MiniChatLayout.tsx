@@ -93,18 +93,8 @@ const MiniChatHeader: React.FC<{ mode: MiniChatMode }> = ({ mode }) => {
   const noDragRegionStyle = { WebkitAppRegion: 'no-drag' } as React.CSSProperties;
 
   React.useEffect(() => {
-    if (!currentSessionId) {
-      setStableContextUsage((prev) => (prev === null ? prev : null));
-      return;
-    }
-
-    if (contextUsage) {
-      setStableContextUsage((prev) => (isSameContextUsage(prev, contextUsage) ? prev : contextUsage));
-      return;
-    }
-
-    setStableContextUsage((prev) => (prev === null ? prev : null));
-  }, [contextUsage, currentSessionId]);
+    setStableContextUsage((prev) => (isSameContextUsage(prev, contextUsage) ? prev : contextUsage));
+  }, [contextUsage]);
 
 
   const handleTogglePinned = React.useCallback(() => {
@@ -176,8 +166,6 @@ const MiniChatHeader: React.FC<{ mode: MiniChatMode }> = ({ mode }) => {
           outputLimit={stableContextUsage.outputLimit ?? 0}
           className="h-9 shrink-0 ps-1 pe-1 typography-ui-label"
           valueClassName="font-medium leading-none"
-          hideIcon
-          showPercentIcon
           percentIconClassName="h-4.5 w-4.5"
         />
       ) : null}

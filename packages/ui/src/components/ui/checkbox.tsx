@@ -14,7 +14,6 @@ interface CheckboxProps {
   ariaDescribedBy?: string;
   className?: string;
   iconClassName?: string;
-  size?: 'sm' | 'default';
 }
 
 export const Checkbox = React.memo<CheckboxProps>(function Checkbox({

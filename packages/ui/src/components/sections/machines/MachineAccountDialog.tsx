@@ -4,6 +4,7 @@ import { Button, ButtonFeedback } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
 import { useMachineAccountJob } from '@/hooks/useMachineAccountJob';
+import { groupedMatch } from '@/lib/account/groupedMatch';
 import { kindLabel } from '@/lib/account/syncKinds';
 import { useI18n } from '@/lib/i18n';
 import { cancelMachineAccountJob } from '@/lib/locations/machine-work-api';
@@ -52,7 +53,7 @@ export function MachineAccountDialog({ machine, autoStart, onClose }: MachineAcc
   };
 
   const failed = job?.state === 'failed' ? job.error : null;
-  const signInState: StepState = !job ? 'waiting' : job.account ? 'done' : failed && !job.account ? 'failed' : 'active';
+  const signInState: StepState = !job ? 'waiting' : job.account ? 'done' : failed ? 'failed' : 'active';
   const keysState: StepState = !job?.account ? 'waiting' : job.keysReady ? 'done' : failed ? 'failed' : 'active';
   const syncState: StepState = !job?.keysReady ? 'waiting' : job.synced || (job.state === 'done' && job.syncOff) ? 'done' : failed ? 'failed' : 'active';
   const failureText = requestError ? machineRequestErrorText(t, requestError, 'settings.machines.requestFailed') : null;
@@ -88,7 +89,7 @@ export function MachineAccountDialog({ machine, autoStart, onClose }: MachineAcc
               {job.account && !job.keysReady && job.storageNotSetUp && <p>{t('machineWork.account.storageNotSetUp')}</p>}
               {job.account && !job.keysReady && job.enrolment?.match && job.awaitingMatch && (
                 <>
-                  <p>{t('machineWork.account.matchPick', { code: `${job.enrolment.match.slice(0, 3)} ${job.enrolment.match.slice(3)}` })}</p>
+                  <p>{t('machineWork.account.matchPick', { code: groupedMatch(job.enrolment.match) })}</p>
                   <Button size="sm" variant="outline" onClick={() => void confirmMatch()}>{t('machineWork.account.matchSeen')}</Button>
                 </>
               )}

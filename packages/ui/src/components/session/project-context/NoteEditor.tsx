@@ -118,7 +118,8 @@ const livePreview = ViewPlugin.fromClass(class {
   }
 
   update(update: ViewUpdate) {
-    if (update.docChanged || update.viewportChanged || update.selectionSet || update.focusChanged) {
+    if (update.docChanged || update.viewportChanged || update.selectionSet || update.focusChanged
+      || syntaxTree(update.startState) !== syntaxTree(update.state)) {
       this.decorations = buildDecorations(update.view);
     }
   }
@@ -165,7 +166,6 @@ const noteTheme = EditorView.theme({
     borderInlineStart: '2px solid var(--interactive-border)',
     paddingInlineStart: '0.75em',
   },
-  '.cm-placeholder': { color: 'var(--muted-foreground)' },
 });
 
 export const NoteEditor: React.FC<{

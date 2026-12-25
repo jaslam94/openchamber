@@ -1,4 +1,5 @@
 import { createUpstreamReadSignal } from './upstream-read-signal.js';
+import { decodeDirectoryHeader } from '../shared/directory-header.js';
 export { createUpstreamReadSignal, type UpstreamReadOptions } from './upstream-read-signal.js';
 import http from 'node:http';
 import https from 'node:https';
@@ -46,7 +47,6 @@ export interface OpenCodeProxyDependencies {
   getRuntime: () => Pick<OpenCodeLifecycleState, 'openCodePort' | 'openCodeBaseUrl' | 'isOpenCodeReady' | 'openCodeNotReadySince' | 'isRestartingOpenCode'>;
   getOpenCodeAuthHeaders: () => Record<string, string>;
   buildOpenCodeUrl: (route: string, prefix: string) => string;
-  ensureOpenCodeApiPrefix: () => void;
   SSE_HEARTBEAT_INTERVAL_MS?: number;
   SSE_UPSTREAM_STALL_TIMEOUT_MS?: number;
   SESSION_UPSTREAM_TIMEOUT_MS?: number;
@@ -193,22 +193,11 @@ const createOpenCodeProxyAgentResolver = (resolveTarget: () => string) => {
   };
 };
 
-const PERCENT_ESCAPE = /%[0-9a-fA-F]{2}/;
 
 const directoriesAsOpenCodeReadsThem = (req: Request, url: URL) => {
   const directories = [...url.searchParams.getAll('directory'), ...url.searchParams.getAll('location[directory]')];
   const header = req.get('x-opencode-directory');
-  if (header) {
-    let directory = header;
-    if (req.get('x-opencode-directory-encoding') === 'uri' || PERCENT_ESCAPE.test(header)) {
-      try {
-        directory = decodeURIComponent(header);
-      } catch {
-        void 0;
-      }
-    }
-    directories.push(directory);
-  }
+  if (header) directories.push(decodeDirectoryHeader(header, req.get('x-opencode-directory-encoding')));
   return directories;
 };
 
@@ -368,7 +357,6 @@ export const registerOpenCodeProxy = (app: Application, deps: OpenCodeProxyDepen
     getRuntime,
     getOpenCodeAuthHeaders,
     buildOpenCodeUrl,
-    ensureOpenCodeApiPrefix,
     SSE_HEARTBEAT_INTERVAL_MS = DEFAULT_SSE_HEARTBEAT_INTERVAL_MS,
     SSE_UPSTREAM_STALL_TIMEOUT_MS = DEFAULT_UPSTREAM_STALL_TIMEOUT_MS,
     SESSION_UPSTREAM_TIMEOUT_MS: sessionUpstreamTimeoutOverrideMs,
@@ -801,22 +789,16 @@ export const registerOpenCodeProxy = (app: Application, deps: OpenCodeProxyDepen
     }
   };
 
-  const fetchSessionListPayload = async (upstreamPath: string, { req = null, signal = null, timeoutMs = SESSION_UPSTREAM_TIMEOUT_MS }: { req?: Request | null; signal?: AbortSignal | null; timeoutMs?: number } = {}) => {
-    const headers = req
-      ? {
-          ...normalizeForwardedDirectoryHeaders(collectForwardProxyHeaders(req.headers, getOpenCodeAuthHeaders())),
-          accept: 'application/json',
-          'accept-encoding': 'identity',
-        }
-      : {
-          Accept: 'application/json',
-          ...getOpenCodeAuthHeaders(),
-          'accept-encoding': 'identity',
-        };
+  const fetchSessionListPayload = async (upstreamPath: string, { req, signal = null }: { req: Request; signal?: AbortSignal | null }) => {
+    const headers = {
+      ...normalizeForwardedDirectoryHeaders(collectForwardProxyHeaders(req.headers, getOpenCodeAuthHeaders())),
+      accept: 'application/json',
+      'accept-encoding': 'identity',
+    };
     const upstream = await fetch(buildOpenCodeUrl(upstreamPath, ''), {
       method: 'GET',
       headers,
-      signal: signal ?? createUpstreamReadSignal({ timeoutMs }),
+      signal: signal ?? createUpstreamReadSignal({ timeoutMs: SESSION_UPSTREAM_TIMEOUT_MS }),
     });
     const contentType = upstream.headers.get('content-type') || 'application/json; charset=utf-8';
     const bodyText = await upstream.text();
@@ -880,10 +862,6 @@ export const registerOpenCodeProxy = (app: Application, deps: OpenCodeProxyDepen
   };
 
   app.use(applySettingsSdkScope);
-  app.use('/api', (_req, _res, next) => {
-    ensureOpenCodeApiPrefix();
-    next();
-  });
 
   const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
   app.use('/api', createReadinessHold({ getRuntime, readyGraceMs: OPEN_CODE_READY_GRACE_MS }));
@@ -993,9 +971,7 @@ export const registerOpenCodeProxy = (app: Application, deps: OpenCodeProxyDepen
     });
   }
 
-  app.get('/api/session', (req, res, next) => {
-    return forwardSanitizedSessionListRequest(req, res, next);
-  });
+  app.get('/api/session', forwardSanitizedSessionListRequest);
 
   app.get('/api/session/active', async (req, res, next) => {
     if (!hiddenSessions) return next();

@@ -14,7 +14,7 @@ import { acquireSlot } from "./slots.mjs"
 import { acquireMacHeavyJob } from "../lib/mac-check-coordination.mjs"
 import { parseShard, splitByWeight } from "../lib/shard.mjs"
 import { readDurations, usualSeconds } from "./durations.mjs"
-import { ACTION_NAMES, StepFailure, runStep } from "./steps.mjs"
+import { ACTION_NAMES, runStep } from "./steps.mjs"
 import { prioritizeWindowsProcess } from "./windows-priority.mjs"
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -61,7 +61,10 @@ const parseArgs = (argv) => {
     else if (value === "--changed") options.changed = true
     else if (value === "--base") options.base = argv[++index]
     else if (value === "--list") options.list = true
-    else if (value === "--repeat") options.repeat = Math.max(1, Number(argv[++index]))
+    else if (value === "--repeat") {
+      options.repeat = Number(argv[++index])
+      if (!Number.isInteger(options.repeat) || options.repeat < 1) throw new Error("--repeat takes a whole number of at least 1")
+    }
     else if (value === "--retry-failed") options.retryFailed = true
     else if (value === "--shard") options.shard = argv[++index]
     else if (value === "--out") options.out = resolve(argv[++index])
@@ -190,12 +193,16 @@ const WARMUP = [
   { do: "see", on: "files.row", path: "src", timeout: 60 },
 ]
 
-const warmUp = async ({ stand, browser, vocabulary }) => {
+const warmUp = async ({ stand, browser, vocabulary, outDir }) => {
   const page = await browser.newPage()
   const ctx = { page, stand, vocabulary, vars: { project: stand.project }, background: [], defaultModel: DEFAULT_MODEL }
   try {
     for (const step of WARMUP) await runStep(step, ctx)
-    return !page.sourceUpdates.length && !page.consoleErrors.length
+  } catch (error) {
+    const shot = join(outDir, "warm-up-failure.png")
+    const shown = await page.screenshot(shot).then(() => `\n     ${relative(REPO_ROOT, shot)}`, () => "")
+    const errors = [...new Set(page.consoleErrors)].slice(0, 5).map((line) => `\n     page error: ${line}`).join("")
+    throw new Error(`The warm-up failed: ${error.message}${shown}${errors}`, { cause: error })
   } finally {
     await page.dispose()
   }
@@ -255,7 +262,7 @@ export const runScenario = async ({ scenario, stand, browser, vocabulary, outDir
       await runStep(step, ctx)
     } catch (error) {
       result.ok = false
-      result.failure = { step: index + 1, do: step.do, on: step.on ?? null, message: error instanceof StepFailure ? error.message : `${error.message}` }
+      result.failure = { step: index + 1, do: step.do, on: step.on ?? null, message: error.message }
       break
     }
   }
@@ -355,7 +362,16 @@ const main = async () => {
   }
   const results = []
   let snapshot
-  let publish = false
+  let stand
+  // Before the stand's home goes away. An entry is keyed by the module's code, so
+  // what a failed run compiled is as good as a green one's. After --cold only a
+  // green run replaces the old snapshot.
+  let kept = false
+  const keepCompiled = () => {
+    if (kept || !stand || options.keep || exiting) return
+    kept = true
+    if (!options.cold || (results.length > 0 && results.every((result) => result.ok))) snapshot?.stage(stand.home)
+  }
   let releaseSlot = () => undefined
   try {
     if (!options.attach) {
@@ -365,7 +381,7 @@ const main = async () => {
     starting = options.attach
       ? attachKeptStand(JSON.parse(readFileSync(options.attach, "utf8")))
       : startStand({ log, logsDir: join(outDir, "logs"), snapshot, onStop: (stop) => { stopStand = stop } })
-    const stand = await starting
+    stand = await starting
     const standFile = join(outDir, "stand.json")
     if (!options.attach) writeFileSync(standFile, JSON.stringify(stand.describe(), null, 2))
     log(`stand ready after ${Math.round((Date.now() - startedAt) / 1000)}s; ${chosen.length} scenarios × ${options.repeat}; warming up`)
@@ -378,12 +394,12 @@ const main = async () => {
     browser = await browserStarting
     const reset = await stand.reset()
     if (reset?.failure) throw new Error(reset.failure)
-    const cleanWarmup = await warmUpOrRetry(() => warmUp({ stand, browser, vocabulary }), () => stand.reset(), { retry: options.retryFailed, log })
+    await warmUpOrRetry(() => warmUp({ stand, browser, vocabulary, outDir }), () => stand.reset(), { retry: options.retryFailed, log })
     refuseHosted("The warm-up")
     log(`warmed up after ${Math.round((Date.now() - startedAt) / 1000)}s`)
     for (let round = 1; round <= options.repeat; round += 1) {
       for (const scenario of chosen) {
-        const result = await playOrRetry((dir) => runScenario({ scenario, stand, browser, vocabulary, outDir: dir, round: options.repeat > 1 ? round : 1, hostedRequests }), outDir, options.retryFailed)
+        const result = await playOrRetry((dir) => runScenario({ scenario, stand, browser, vocabulary, outDir: dir, round, hostedRequests }), outDir, options.retryFailed)
         if (result.flaky) console.log(`FLAKY ${scenario.id}: failed, then passed when played again\n     ${describeFailure(result.flaky)}${result.flaky.artifacts.length ? `\n     ${result.flaky.dir}/${result.flaky.artifacts.at(-1)}` : ""}`)
         result.round = round
         results.push(result)
@@ -396,10 +412,8 @@ const main = async () => {
     await browser.stop()
     browser = null
     browserStarting = null
-    if (cleanWarmup && !options.keep && results.length && results.every(result => result.ok && !result.flaky && (snapshot?.shared || !result.pageErrors.length))) {
-      snapshot?.stage(stand.home)
-    }
     // Work in the background can still ask a model until the server is down.
+    keepCompiled()
     if (!options.keep) await stopAll()
     const late = hostedRequests()
     if (late.length) {
@@ -410,15 +424,15 @@ const main = async () => {
     const totalSeconds = Math.round((Date.now() - startedAt) / 1000)
     const flaky = results.filter((result) => result.flaky).map((result) => result.id)
     writeFileSync(join(outDir, "summary.json"), JSON.stringify({ passed: results.length - failedCount, failed: failedCount, flaky, seconds: totalSeconds, results }, null, 2))
-    publish = !failedCount && !exiting
     log(`${results.length - failedCount} passed${flaky.length ? ` (${flaky.length} flaky: ${flaky.join(", ")})` : ""}, ${failedCount} failed in ${totalSeconds}s; artifacts in ${relative(REPO_ROOT, outDir)}`)
     if (options.keep && !options.attach) {
       log(`the stand keeps running at ${stand.uiUrl}; run more with --attach ${relative(REPO_ROOT, standFile)}; Ctrl-C stops it`)
       await new Promise(() => undefined)
     }
   } finally {
+    keepCompiled()
     try { await stopAll() } finally {
-      snapshot?.finish(publish && !exiting)
+      snapshot?.finish(!exiting)
       releaseSlot()
     }
   }

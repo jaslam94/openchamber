@@ -24,9 +24,7 @@ export interface RemoteConnectionFormProps {
   onBack: () => void;
   showBackButton?: boolean;
   initialUrl?: string;
-  initialLabel?: string;
   isRecoveryMode?: boolean;
-  onConnect?: () => void;
   onSwitchToLocal?: () => void;
   showInstancePicker?: boolean;
 }
@@ -60,16 +58,14 @@ export function RemoteConnectionForm({
   onBack,
   showBackButton = true,
   initialUrl = '',
-  initialLabel = '',
   isRecoveryMode = false,
-  onConnect,
   onSwitchToLocal,
   showInstancePicker = false,
 }: RemoteConnectionFormProps) {
   const { t } = useI18n();
   const headersConfirm = useConfirmDialog();
   const [url, setUrl] = useState(initialUrl);
-  const [label, setLabel] = useState(initialLabel);
+  const [label, setLabel] = useState('');
   const [state, setState] = useState<ConnectionState>('idle');
   const [connecting, setConnecting] = useState(false);
   const [probeResult, setProbeResult] = useState<HostProbeResult | null>(null);
@@ -136,8 +132,6 @@ export function RemoteConnectionForm({
       }
 
       const config = await desktopHostsGet();
-      const hostLabel = label.trim() || targetUrl;
-
       const existingHost = config.hosts.find(
         (h) => h.url === targetUrl
       );
@@ -145,8 +139,9 @@ export function RemoteConnectionForm({
       const hostId = existingHost ? existingHost.id : `host-${Date.now().toString(16)}`;
 
       const newHost = {
+        ...existingHost,
         id: hostId,
-        label: hostLabel,
+        label: label.trim() || existingHost?.label || targetUrl,
         url: targetUrl,
         apiUrl: targetUrl,
       };
@@ -161,8 +156,6 @@ export function RemoteConnectionForm({
         initialHostChoiceCompleted: true,
       });
 
-      onConnect?.();
-
       if (resolvedUrl.redeemUrl) {
         window.location.assign(resolvedUrl.redeemUrl);
         return;
@@ -175,7 +168,7 @@ export function RemoteConnectionForm({
       setError(err instanceof Error ? err.message : t('onboarding.remoteConnection.errors.failedToSaveConnection'));
       setState('error');
     }
-  }, [resolvedUrl, label, onConnect, t]);
+  }, [resolvedUrl, label, t]);
 
   const selectHost = useCallback(async (hostId: string) => {
     const config = await desktopHostsGet();
@@ -395,7 +388,7 @@ export function RemoteConnectionForm({
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={onBack}
+                  onClick={showInstancePicker && !isRecoveryMode ? () => setView('instances') : onBack}
                   className="flex-1"
                 >
                   {t('onboarding.remoteConnection.actions.chooseDifferentServer')}

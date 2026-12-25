@@ -37,7 +37,7 @@ import { generateBranchSlug } from '@/lib/git/branchNameGenerator';
 import { handleWorktreeCreateKeyDown } from './worktreeCreateKeyboard';
 import { NewWorktreeBranchPicker } from './NewWorktreeBranchPicker';
 import { resolveBranchOnTopSource, resolveDefaultSourceBranch } from '@/lib/worktrees/worktreeSourceBranchPreference';
-import { remoteDefaultBranches, splitBranchList } from '@/lib/worktrees/branchSearch';
+import { normalizeBranchName, remoteDefaultBranches, splitBranchList } from '@/lib/worktrees/branchSearch';
 import { useRuntimeAPIs } from '@/hooks/useRuntimeAPIs';
 import { useGitBranches, useGitBranchesFetchedAt, useGitStore, useGitLoadingBranches } from '@/stores/useGitStore';
 import { ReferencePickerDialog, type ReferencePickerConfirmFailure } from '@/components/references/ReferencePickerDialog';
@@ -62,7 +62,6 @@ import { joinProjectPath } from '@/lib/source-control/projectPath';
 type Mode = 'new-branch' | 'existing-branch' | 'from-item';
 
 interface ValidationState {
-  isValidating: boolean;
   branchError: string | null;
   worktreeError: string | null;
   touched: boolean;
@@ -79,7 +78,6 @@ type LinkedItem =
     kind: 'pr';
     pr: PrWorktreeSource & { title: string; url: string };
     context: SourceControlReadContext;
-    includeDiff: boolean;
     selection: ReferencePickerSelection;
   }
   | { kind: 'issue'; number: number; title: string; url: string; discussion: boolean; selection: ReferencePickerSelection }
@@ -92,15 +90,6 @@ interface ExistingBranchState {
 }
 
 const EMPTY_DRAFT: BranchDraft = { branchName: '', worktreeName: '', isSyncingWorktreeName: true };
-
-const normalizeBranchName = (value: string): string => {
-  return value
-    .trim()
-    .replace(/^refs\/heads\//, '')
-    .replace(/^heads\//, '')
-    .replace(/\s+/g, '-')
-    .replace(/^\/+|\/+$/g, '');
-};
 
 const slugifyWorktreeName = (value: string): string => {
   return value
@@ -121,6 +110,7 @@ interface NewWorktreeDialogProps {
   onOpenChange: (open: boolean) => void;
   project?: { id: string; path: string };
   onWorktreeCreated?: (worktreePath: string) => void;
+  guardDraftOpen?: (openDraft: () => void) => void;
   initialSelection?: ReferencePickerSelection;
   initialSourceBranch?: string;
 }
@@ -130,6 +120,7 @@ export function NewWorktreeDialog({
   onOpenChange,
   project,
   onWorktreeCreated,
+  guardDraftOpen,
   initialSelection,
   initialSourceBranch,
 }: NewWorktreeDialogProps) {
@@ -211,7 +202,6 @@ export function NewWorktreeDialog({
   }, [open, projectDirectory, git, fetchedBranchList, fetchBranches]);
 
   const [validation, setValidation] = React.useState<ValidationState>({
-    isValidating: false,
     branchError: null,
     worktreeError: null,
     touched: false,
@@ -285,7 +275,8 @@ export function NewWorktreeDialog({
     setLinked(null);
     setExistingBranch({ selectedBranch: '', worktreeName: '' });
     setSourceBranch('');
-    setValidation({ isValidating: false, branchError: null, worktreeError: null, touched: false });
+    validationAbortController.current?.abort();
+    setValidation({ branchError: null, worktreeError: null, touched: false });
   }, [open, generateUniqueSlug, initialSelection]);
 
   React.useEffect(() => {
@@ -305,7 +296,6 @@ export function NewWorktreeDialog({
     validationAbortController.current?.abort();
     const abortController = new AbortController();
     validationAbortController.current = abortController;
-    setValidation(prev => ({ ...prev, isValidating: true }));
 
     try {
       const normalizedBranch = normalizeBranchName(branchName);
@@ -341,12 +331,10 @@ export function NewWorktreeDialog({
       }
 
       if (!abortController.signal.aborted) {
-        setValidation(prev => ({ ...prev, isValidating: false, branchError, worktreeError }));
+        setValidation(prev => ({ ...prev, branchError, worktreeError }));
       }
     } catch {
-      if (!abortController.signal.aborted) {
-        setValidation(prev => ({ ...prev, isValidating: false }));
-      }
+      return;
     }
   }, [
     projectRef,
@@ -415,7 +403,7 @@ export function NewWorktreeDialog({
 
     validationAbortController.current?.abort();
     validationAbortController.current = null;
-    setValidation((prev) => ({ ...prev, isValidating: false, branchError: null, worktreeError: null }));
+    setValidation((prev) => ({ ...prev, branchError: null, worktreeError: null }));
     setIsCreating(true);
 
     try {
@@ -429,7 +417,7 @@ export function NewWorktreeDialog({
           const prConfig = resolvePrWorktreeConfig(linkedPr, linkedPrContext, branches?.branches ?? {});
           sourceLabel = prConfig.sourceLabel;
           return {
-            preferredName: normalizedBranch || normalizedWorktree,
+            preferredName: normalizedBranch,
             mode: 'existing',
             branchName: normalizedBranch,
             worktreeName: normalizedWorktree,
@@ -444,7 +432,7 @@ export function NewWorktreeDialog({
 
         sourceLabel = startsNewBranch ? sourceBranch : '';
         const baseArgs: CreateWorktreeArgs = {
-          preferredName: normalizedBranch || normalizedWorktree,
+          preferredName: normalizedBranch,
           mode: mode === 'existing-branch' ? 'existing' : 'new',
           branchName: mode === 'existing-branch' ? undefined : normalizedBranch,
           worktreeName: normalizedWorktree,
@@ -475,15 +463,18 @@ export function NewWorktreeDialog({
 
       onOpenChange(false);
       setIsCreating(false);
-      onWorktreeCreated?.(metadata.path);
+      const openDraft = () => {
+        onWorktreeCreated?.(metadata.path);
+        if (item) attachLinkedItem(item);
+      };
+      if (guardDraftOpen) guardDraftOpen(openDraft);
+      else openDraft();
 
       toast.success(t('session.newWorktree.toast.worktreeCreated'), {
         description: t('session.newWorktree.toast.worktreeCreatedDescription', {
           target: `${metadata.branch || metadata.name}${sourceLabel ? ` ${t('session.newWorktree.fromSource', { source: sourceLabel })}` : ''}`,
         }),
       });
-
-      if (item) attachLinkedItem(item);
     } catch (error) {
       const message = error instanceof Error ? error.message : t('session.newWorktree.error.createWorktreeFailed');
       toast.error(t('session.newWorktree.error.createWorktreeFailed'), { description: message });
@@ -494,11 +485,13 @@ export function NewWorktreeDialog({
 
   const handleModeChange = (newMode: Mode) => {
     setMode(newMode);
+    validationAbortController.current?.abort();
     setValidation(prev => ({ ...prev, touched: false, branchError: null, worktreeError: null }));
   };
 
   const linkItem = (item: LinkedItem, branch: string) => {
     setLinked(item);
+    validationAbortController.current?.abort();
     setItemBranch({ branchName: branch, worktreeName: folderNameForBranch(branch), isSyncingWorktreeName: true });
     setValidation(prev => ({ ...prev, touched: false, branchError: null, worktreeError: null }));
   };
@@ -511,7 +504,7 @@ export function NewWorktreeDialog({
       const { item, provider } = choice;
       linkItem(
         { kind: 'tracker', provider, identifier: item.identifier, title: item.title, url: item.url, selection: choice },
-        `${trackerPresentation(provider).branchName(item)}-${generateBranchSlug()}`,
+        `issue-${item.identifier}-${generateBranchSlug()}`,
       );
       return null;
     }
@@ -553,7 +546,7 @@ export function NewWorktreeDialog({
         name: reference.sourceRepo.repo,
       },
     };
-    linkItem({ kind: 'pr', pr, context: repositoryContext, includeDiff: choice.includeDiff, selection: choice }, branch);
+    linkItem({ kind: 'pr', pr, context: repositoryContext, selection: choice }, branch);
     return null;
   };
 

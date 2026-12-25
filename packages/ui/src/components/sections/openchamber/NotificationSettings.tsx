@@ -145,11 +145,6 @@ export const NotificationSettings: React.FC = () => {
   }, [isBrowser]);
 
   const handleToggleChange = async (checked: boolean) => {
-    if (isDesktop) {
-      setNativeNotificationsEnabled(checked);
-      return;
-    }
-
     if (!isBrowser) {
       setNativeNotificationsEnabled(checked);
       return;
@@ -325,26 +320,13 @@ export const NotificationSettings: React.FC = () => {
   };
 
   const formatUnknownError = (error: unknown) => {
-    const anyError = error as { name?: unknown; message?: unknown; stack?: unknown } | null;
-    const parts = [
+    const anyError = error as { name?: unknown; message?: unknown } | null;
+    return [
       `type=${typeof error}`,
       `toString=${String(error)}`,
       `name=${String(anyError?.name ?? '')}`,
       `message=${String(anyError?.message ?? '')}`,
-    ];
-
-    let json = '';
-    try {
-      json = JSON.stringify(error);
-    } catch {
-      // ignore
-    }
-
-    return {
-      summary: parts.filter(Boolean).join(' | '),
-      json,
-      stack: typeof anyError?.stack === 'string' ? anyError.stack : '',
-    };
+    ].join(' | ');
   };
 
   const handleTestNotification = async () => {
@@ -415,10 +397,6 @@ export const NotificationSettings: React.FC = () => {
 
       const existing = await registration.pushManager.getSubscription();
 
-      if (!('pushManager' in registration) || !registration.pushManager) {
-        throw new Error('PushManager unavailable (requires installed PWA + iOS 16.4+)');
-      }
-
       const subscription = existing ?? await withTimeout(
         registration.pushManager.subscribe({
           userVisibleOnly: true,
@@ -457,9 +435,8 @@ export const NotificationSettings: React.FC = () => {
       toast.success(t('settings.notifications.page.toast.backgroundEnabled'));
     } catch (error) {
       console.error('[Push] Enable failed:', error);
-      const formatted = formatUnknownError(error);
       toast.error(t('settings.notifications.page.toast.enableBackgroundFailed'), {
-        description: formatted.summary,
+        description: formatUnknownError(error),
       });
     } finally {
       setPushBusy(false);

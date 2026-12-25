@@ -25,7 +25,6 @@ import { SettingsPageLayout } from '@/components/sections/shared/SettingsPageLay
 import { SettingsStackedPanels } from '@/components/sections/shared/SettingsStackedPanels';
 import {
   SettingsSection,
-  SettingsGroupTitle,
   SettingsChipGroup,
   SETTINGS_PAGE_TITLE_CLASS,
   SETTINGS_SECTION_TITLE_CLASS,
@@ -40,6 +39,7 @@ import { Icon } from "@/components/icon/Icon";
 import { cn } from '@/lib/utils';
 import { copyTextToClipboard } from '@/lib/clipboard';
 import { openExternalUrl } from '@/lib/url';
+import { generateUuid } from '@/lib/uuid';
 import { useI18n, type I18nKey } from '@/lib/i18n';
 import { useDeviceClientAuth } from './useDeviceClientAuth';
 import type { PendingPairingRecord, RemoteClientRecord } from '@/lib/api/types';
@@ -84,7 +84,7 @@ import { useDurationTickerNow, useWaitingBlink } from '@/hooks/useDurationTicker
 import { useSshConfirmation } from './useSshConfirmation';
 import { ConnectedDevicesList } from './ConnectedDevicesList';
 import { desktopWindowControls } from './desktopWindowControls';
-import { DirectHostEditDialog, type HeaderDraft } from './DirectHostEditDialog';
+import { DirectHostEditDialog, RequestHeadersFields, type HeaderDraft } from './DirectHostEditDialog';
 import { useHostProbes } from './useHostProbes';
 import { MachineAccessField, MachinesSection, ThisComputerSection, type DesktopWindows } from '@/components/sections/machines/MachinesSection';
 import { machineRequestErrorText } from '@/components/sections/machines/machine-error';
@@ -121,12 +121,8 @@ const phaseLabelKey = (phase?: string): I18nKey => {
       return 'settings.remoteInstances.page.phase.startingServer';
     case 'forwarding':
       return 'settings.remoteInstances.page.phase.forwardingPorts';
-    case 'ready':
-      return 'settings.remoteInstances.sidebar.phase.ready';
     case 'degraded':
       return 'settings.remoteInstances.page.phase.reconnecting';
-    case 'error':
-      return 'settings.remoteInstances.sidebar.phase.error';
     default:
       return 'settings.remoteInstances.sidebar.phase.idle';
   }
@@ -179,7 +175,6 @@ const errorRemedy = (detail?: string): ErrorRemedy => {
   if (text.includes('already in use') || text.includes('eaddrinuse')) return 'localPort';
   if (text.includes('neither bun nor npm')) return 'noRuntime';
   if (text.includes('opencode cli is not installed')) return 'noOpencode';
-  if (text.includes('requires a ui password')) return 'uiPassword';
   if (text.includes('preferred remote openchamber port')) return 'externalPort';
   return null;
 };
@@ -295,9 +290,7 @@ const formatLogLine = (line: string): string => {
 };
 
 const createHeaderDraft = (name = '', value = ''): HeaderDraft => ({
-  id: typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-    ? crypto.randomUUID()
-    : `header-${Date.now()}-${Math.random().toString(16).slice(2)}`,
+  id: generateUuid(),
   name,
   value,
 });
@@ -319,10 +312,6 @@ const readRequestHeaderDrafts = (headers: Record<string, string> | undefined): H
 };
 
 const getRuntimePort = (): number | null => {
-  if (typeof window === 'undefined') {
-    return null;
-  }
-
   const runtimeApiBaseUrl = getRuntimeApiBaseUrl();
   const portSource = runtimeApiBaseUrl || window.location.href;
   try {
@@ -396,11 +385,6 @@ const normalizeForSave = (instance: DesktopSshInstance): DesktopSshInstance => {
     connectionTimeoutSec: Math.max(5, Math.min(240, Math.round(instance.connectionTimeoutSec || 60))),
     localForward: {
       ...instance.localForward,
-      bindHost:
-        instance.localForward.bindHost === 'localhost' ||
-        instance.localForward.bindHost === '0.0.0.0'
-          ? instance.localForward.bindHost
-          : '127.0.0.1',
       preferredLocalPort:
         typeof instance.localForward.preferredLocalPort === 'number'
           ? Math.max(1, Math.min(65535, Math.round(instance.localForward.preferredLocalPort)))
@@ -562,9 +546,7 @@ export const RemoteInstancesPage: React.FC = () => {
       return;
     }
     const url = resolved.persistedUrl;
-    const id = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-      ? crypto.randomUUID()
-      : `host-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    const id = generateUuid();
     const host: DesktopHost = {
       id,
       label: directLabel.trim() || redactSensitiveUrl(url),
@@ -685,10 +667,6 @@ export const RemoteInstancesPage: React.FC = () => {
       return;
     }
 
-    const makeId = (): string => (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-      ? crypto.randomUUID()
-      : `host-${Date.now()}-${Math.random().toString(16).slice(2)}`);
-
     const linkRelayCandidate = payload.candidates.find(
       (candidate): candidate is Extract<PairingEndpointCandidate, { type: 'relay' }> => candidate.type === 'relay',
     );
@@ -725,7 +703,7 @@ export const RemoteInstancesPage: React.FC = () => {
         : host);
       if (!await persistDirectHosts(nextHosts)) return;
     } else {
-      if (!await persistDirectHosts([{ id: makeId(), label: payload.label || redactSensitiveUrl(url), ...transportFields }, ...directHosts])) return;
+      if (!await persistDirectHosts([{ id: generateUuid(), label: payload.label || redactSensitiveUrl(url), ...transportFields }, ...directHosts])) return;
     }
     setDirectConnectLink('');
     setDirectError(null);
@@ -1361,10 +1339,6 @@ export const RemoteInstancesPage: React.FC = () => {
       return;
     }
 
-    if (isConnecting) {
-      return;
-    }
-
     setIsRetryPending(true);
     const operation = isReconnecting
       ? disconnect(draft.id).then(() => connectWithPortRecovery())
@@ -1377,7 +1351,7 @@ export const RemoteInstancesPage: React.FC = () => {
       .finally(() => {
         setIsRetryPending(false);
       });
-  }, [connectWithPortRecovery, disconnect, draft, isConnecting, isReconnecting, reportSshFailure, retry]);
+  }, [connectWithPortRecovery, disconnect, draft, isReconnecting, reportSshFailure, retry]);
 
   const retryButtonLabel = isConnecting
     ? t('settings.remoteInstances.page.actions.connecting')
@@ -1390,8 +1364,7 @@ export const RemoteInstancesPage: React.FC = () => {
   const canRetry =
     !isPrimaryActionPending &&
     !isRetryPending &&
-    (statusPhase === 'error' || statusPhase === 'idle' || !statusPhase || (isReconnecting && reconnectAppearsStuck)) &&
-    !isConnecting;
+    (statusPhase === 'error' || statusPhase === 'idle' || !statusPhase || (isReconnecting && reconnectAppearsStuck));
 
   const primaryButtonLabel = isReady
     ? t('settings.remoteInstances.sidebar.actions.disconnect')
@@ -1457,25 +1430,7 @@ export const RemoteInstancesPage: React.FC = () => {
                 <Input value={directToken} onChange={(event) => setDirectToken(event.target.value)} placeholder={t('settings.remoteInstances.direct.field.tokenPlaceholder')} type="password" disabled={directSaving} />
                 <p className="px-1 typography-micro text-muted-foreground">{t('settings.remoteInstances.direct.note')}</p>
               </div>
-              <div className="space-y-2">
-                <div className="flex items-center gap-1.5">
-                  <SettingsGroupTitle>{t('settings.remoteInstances.direct.headers.title')}</SettingsGroupTitle>
-                  <SettingsInfoHint>{t('settings.remoteInstances.direct.headers.description')}</SettingsInfoHint>
-                </div>
-                {directHeaders.map((header) => (
-                  <div key={header.id} className="flex w-full gap-2">
-                    <Input className="font-mono text-xs" value={header.name} onChange={(event) => setDirectHeaders((headers) => headers.map((item) => item.id === header.id ? { ...item, name: event.target.value } : item))} placeholder={t('settings.remoteInstances.direct.headers.field.namePlaceholder')} disabled={directSaving} />
-                    <Input className="font-mono text-xs" value={header.value} onChange={(event) => setDirectHeaders((headers) => headers.map((item) => item.id === header.id ? { ...item, value: event.target.value } : item))} placeholder={t('settings.remoteInstances.direct.headers.field.valuePlaceholder')} type="password" disabled={directSaving} />
-                    <button type="button" onClick={() => setDirectHeaders((headers) => headers.filter((item) => item.id !== header.id))} className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-foreground oc-control-focus outline-none" aria-label={t('settings.remoteInstances.direct.headers.removeAria')} disabled={directSaving}>
-                      <Icon name="close" className="h-4 w-4" />
-                    </button>
-                  </div>
-                ))}
-                <Button type="button" variant="ghost" size="sm" onClick={() => setDirectHeaders((headers) => [...headers, createHeaderDraft()])} disabled={directSaving}>
-                  <Icon name="add" className="h-3.5 w-3.5" />
-                  {t('settings.remoteInstances.direct.headers.actions.add')}
-                </Button>
-              </div>
+              <RequestHeadersFields headers={directHeaders} saving={directSaving} onHeadersChange={setDirectHeaders} onAddHeader={() => setDirectHeaders((headers) => [...headers, createHeaderDraft()])} />
               <div className="flex justify-end gap-2">
                 <Button type="button" variant="ghost" onClick={closeAddMachine} disabled={directSaving}>{t('settings.common.actions.cancel')}</Button>
                 <BusyButton type="submit" busy={directSaving} pending={directSaving} disabled={!directUrl.trim()}>{t('settings.remoteInstances.direct.actions.add')}</BusyButton>
@@ -1546,7 +1501,6 @@ export const RemoteInstancesPage: React.FC = () => {
         </DesktopMachineConnectionDialog> : null}
 
         {showInstanceManagement && directEditingHost ? <DirectHostEditDialog
-          open={Boolean(directEditingId)}
           relayOnly={directEditingRelayOnly}
           lastConnection={isLastConnection(directHosts, directEditingHost.id)}
           readLastConnection={() => desktopHostsGet().then(({ hosts }) => isLastConnection(hosts, directEditingHost.id), (err) => {
@@ -1670,6 +1624,7 @@ export const RemoteInstancesPage: React.FC = () => {
                   .then(() => {
                     setSelectedId(null);
                     toast.success(t('settings.remoteInstances.page.toast.instanceRemoved'));
+                    void loadDirectHosts();
                   })
                   .catch((err) => {
                     toast.error(t('settings.remoteInstances.page.toast.removeInstanceFailed'), {
@@ -2455,7 +2410,7 @@ export const RemoteInstancesPage: React.FC = () => {
           <DialogHeader>
             <DialogTitle>{t('settings.remoteInstances.page.logsDialog.title')}</DialogTitle>
             <DialogDescription>
-              {draft?.nickname?.trim() || draft?.sshParsed?.destination || draft?.id || t('settings.remoteInstances.page.logsDialog.selectedInstanceFallback')}
+              {instanceTitle}
             </DialogDescription>
           </DialogHeader>
           <div className="flex items-center justify-end gap-2">
@@ -2482,15 +2437,6 @@ export const RemoteInstancesPage: React.FC = () => {
         </DialogContent>
       </Dialog>
 
-      <ImportPatternDialog
-        host={patternHost}
-        destination={patternDestination}
-        onDestinationChange={setPatternDestination}
-        creating={patternCreating}
-        createLabel={t('settings.common.actions.create')}
-        onCreate={() => void handlePatternCreate()}
-        onClose={closePatternDialog}
-      />
       </DialogContent>
     </Dialog>
   );

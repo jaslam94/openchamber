@@ -36,17 +36,9 @@ export const AboutDialog: React.FC<AboutDialogProps> = ({
   const [isPreparingDiagnostics, setIsPreparingDiagnostics] = React.useState(false);
 
   const handleCopyDiagnostics = React.useCallback(async () => {
-    if (!showDiagnostics) return;
-    if (isCopyingDiagnostics) return;
+    if (!diagnosticsReport) return;
     setIsCopyingDiagnostics(true);
     try {
-      if (!diagnosticsReport) {
-        toast.error(t('aboutDialog.toast.copyFailed'), {
-          description: t('aboutDialog.toast.diagnosticsNotReady'),
-        });
-        return;
-      }
-
       const result = await debugUtils.copyTextToClipboard(diagnosticsReport);
       if (result.ok) {
         confirmDiagnosticsCopied();
@@ -61,7 +53,7 @@ export const AboutDialog: React.FC<AboutDialogProps> = ({
     } finally {
       setIsCopyingDiagnostics(false);
     }
-  }, [confirmDiagnosticsCopied, diagnosticsReport, isCopyingDiagnostics, showDiagnostics, t]);
+  }, [confirmDiagnosticsCopied, diagnosticsReport, t]);
 
   React.useEffect(() => {
     if (!open) return;

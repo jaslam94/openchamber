@@ -3,7 +3,6 @@ import React from 'react';
 import { z } from 'zod';
 
 import { toast } from '@/components/ui';
-import { useThemeSystem } from '@/contexts/useThemeSystem';
 import { invokeDesktopCommand } from '@/lib/desktopNative';
 import { useI18n } from '@/lib/i18n';
 import { cn, isMacOS } from '@/lib/utils';
@@ -31,6 +30,7 @@ import {
   canOpenFrameExternally, DevTunnelUnavailableError, frameExternalUrl, hubThatRefusedPreview, isRemoteWebLoopbackUrl, opensPreviewOutsideTheApp,
   resolveBrowsableUrl, resolveIframeBrowserUrl, shouldTunnelLoopbackUrl, toDisplayUrl, tunnelsInThisBrowser,
 } from '@/lib/browser/devTunnel';
+import { useLatestBrowsableUrl } from './useLatestBrowsableUrl';
 import { spaceIdOfLocation } from '@/lib/locations/location';
 import { unreachableTitleKey, useMachineNameOf } from './previewPlaceHints';
 import { BrowserTunnelFailed } from './BrowserTunnelFailed';
@@ -118,7 +118,6 @@ const annotateReplySchema = z.object({ value: z.json().nullable() });
 
 const WebviewBrowser: React.FC<BrowserPaneProps> = ({ initialUrl, directory: tabsDirectory, siteDirectory: directory, tabID, ownerSessionId, usesUserLogins = false, visible, panelOpen = visible }) => {
   const { t } = useI18n();
-  const { currentTheme } = useThemeSystem();
   const webviewRef = React.useRef<WebviewElement | null>(null);
   const activeCaptureRef = React.useRef<ActiveCapture | null>(null);
   useCancelCaptureOnVisibilityChange(visible, activeCaptureRef);
@@ -200,13 +199,14 @@ const WebviewBrowser: React.FC<BrowserPaneProps> = ({ initialUrl, directory: tab
     [history, address],
   );
 
+  const resolveLatest = useLatestBrowsableUrl(directory);
   const loadUrl = React.useCallback((value: string, referrer?: BrowserTabReferrer) => {
     const next = normalizeBrowserUrl(value);
     if (next === BLANK_URL) return;
     restoredLoadRef.current = false;
     setAddress(next);
     setTunnelFailedUrl(null);
-    void resolveBrowsableUrl(next, directory).then((target) => {
+    resolveLatest(next, (target) => {
       const webview = webviewRef.current;
       if (!webview) {
         setInitialSrc(target);
@@ -217,27 +217,22 @@ const WebviewBrowser: React.FC<BrowserPaneProps> = ({ initialUrl, directory: tab
       } catch {
         setInitialSrc(target);
       }
-    }).catch((error: unknown) => {
+    }, (error) => {
       if (error instanceof DevTunnelUnavailableError) setTunnelFailedUrl(next);
     });
-  }, [directory]);
+  }, [resolveLatest]);
 
   React.useEffect(() => {
     if (!startUrl) return;
-    let active = true;
-    void resolveBrowsableUrl(startUrl, directory)
-      .then((target) => { if (active) { setLinkTarget(target); setInitialSrc(target); } })
-      .catch((error: unknown) => {
-        if (!active) return;
-        if (error instanceof DevTunnelUnavailableError) {
-          setTunnelFailedUrl(startUrl);
-          restoredLoadRef.current = false;
-          setInitialSrc(BLANK_URL);
-          return;
-        }
-        setInitialSrc(startUrl);
-      });
-    return () => { active = false; };
+    resolveLatest(startUrl, (target) => { setLinkTarget(target); setInitialSrc(target); }, (error) => {
+      if (error instanceof DevTunnelUnavailableError) {
+        setTunnelFailedUrl(startUrl);
+        restoredLoadRef.current = false;
+        setInitialSrc(BLANK_URL);
+        return;
+      }
+      setInitialSrc(startUrl);
+    });
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -368,9 +363,7 @@ const WebviewBrowser: React.FC<BrowserPaneProps> = ({ initialUrl, directory: tab
       return;
     }
 
-    const theme = resolveAnnotationOverlayTheme(
-      currentTheme.metadata.variant === 'light' ? 'light' : 'dark',
-    );
+    const theme = resolveAnnotationOverlayTheme();
 
     annotationRunsRef.current += 1;
     const run: AnnotationRun = { id: annotationRunsRef.current, done: false, cancelled: false };
@@ -419,7 +412,7 @@ const WebviewBrowser: React.FC<BrowserPaneProps> = ({ initialUrl, directory: tab
         settleAttached(false);
         if (!run.cancelled) toast.error(t('contextPanel.browser.annotate.failed'));
       });
-  }, [annotationHost, annotationVoice, attachAnnotation, cancelAnnotation, closeVoice, currentTheme, discardVoice, isAnnotating, navigation.url, openVoice, overlayLabels, runOverlayIsolated, t]);
+  }, [annotationHost, annotationVoice, attachAnnotation, cancelAnnotation, closeVoice, discardVoice, isAnnotating, navigation.url, openVoice, overlayLabels, runOverlayIsolated, t]);
 
   React.useEffect(() => {
     if (!isAnnotating) return;

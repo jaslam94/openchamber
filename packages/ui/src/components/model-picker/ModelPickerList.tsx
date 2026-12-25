@@ -189,7 +189,6 @@ const ModelPickerRowCard: React.FC<{
 const ModelPickerRowHighlight: React.FC<{
   store: IndexSelectionStore;
   index: number;
-  renderVersion?: number;
   children: (isHighlighted: boolean) => React.ReactNode;
 }> = React.memo(({ store, index, children }) => {
   const [isHighlighted, setIsHighlighted] = React.useState(() => store.getSnapshot() === index);
@@ -326,9 +325,7 @@ interface ModelPickerListProps {
   disabled?: boolean;
   maxHeightClassName?: string;
   maxHeightStyle?: React.CSSProperties;
-  sectionHeaderClassName?: string;
   sheetCaptions?: boolean;
-  rowClassName?: string;
   stickyHeaders?: boolean;
   sectionRail?: boolean;
   autoFocus?: boolean;
@@ -344,7 +341,6 @@ interface ModelPickerListProps {
   onReorderProvider?: (orderedProviderIDs: string[]) => void;
   reorderProviderTitle?: string;
   footerContent?: React.ReactNode | ((activeEntry: ModelPickerEntry | undefined) => React.ReactNode);
-  renderVersion?: number;
   tooltipsEnabled?: boolean;
 }
 
@@ -373,9 +369,7 @@ export const ModelPickerList: React.FC<ModelPickerListProps> = ({
   disabled = false,
   maxHeightClassName = 'max-h-[min(400px,calc(100dvh-12rem))] flex-1',
   maxHeightStyle,
-  sectionHeaderClassName,
   sheetCaptions = false,
-  rowClassName,
   stickyHeaders = true,
   sectionRail = false,
   autoFocus = true,
@@ -391,7 +385,6 @@ export const ModelPickerList: React.FC<ModelPickerListProps> = ({
   onReorderProvider,
   reorderProviderTitle,
   footerContent,
-  renderVersion,
   tooltipsEnabled = true,
 }) => {
   const getModelMetadata = useConfigStore((state) => state.getModelMetadata);
@@ -665,7 +658,6 @@ export const ModelPickerList: React.FC<ModelPickerListProps> = ({
     if (changed) virtualizer.measure();
   });
 
-  const hasResults = navigation.some((item) => !isActionSlot(item));
   const selectedModelIndex = searchQuery.trim() || !selectedModel ? 0 : navigation.findIndex((item) => {
     const entry = entryOf(item);
     return entry?.providerID === selectedModel.providerID && entry.modelID === selectedModel.modelID;
@@ -816,7 +808,6 @@ export const ModelPickerList: React.FC<ModelPickerListProps> = ({
   const headerClassName = cn(
     'text-muted-foreground flex items-center gap-2 px-2 py-1.5',
     captionClassName,
-    sectionHeaderClassName,
   );
 
   const highlightOnPointer = (event: React.MouseEvent, rowIndex: number) => {
@@ -837,7 +828,6 @@ export const ModelPickerList: React.FC<ModelPickerListProps> = ({
       ? 'bg-interactive-hover forced-colors:outline-solid forced-colors:outline-1 forced-colors:-outline-offset-1'
       : 'hover:bg-interactive-hover'),
     disabled && 'cursor-not-allowed opacity-60',
-    rowClassName,
   );
 
   const describeEntry = React.useCallback((entry: ModelPickerEntry) => ({
@@ -846,7 +836,7 @@ export const ModelPickerList: React.FC<ModelPickerListProps> = ({
   }), [getModelMetadata, providerById, visibleLeadingEntry]);
 
   const renderAction = (action: NonNullable<typeof leadingAction>, navIndex: number) => (
-    <ModelPickerRowHighlight store={selectionStore} index={navIndex} renderVersion={renderVersion}>
+    <ModelPickerRowHighlight store={selectionStore} index={navIndex}>
       {(isHighlighted) => (
         <div
           ref={getItemRef(navIndex)}
@@ -884,7 +874,7 @@ export const ModelPickerList: React.FC<ModelPickerListProps> = ({
     const itemRef = getItemRef(navIndex);
 
     return (
-      <ModelPickerRowHighlight store={selectionStore} index={navIndex} renderVersion={renderVersion}>
+      <ModelPickerRowHighlight store={selectionStore} index={navIndex}>
         {(isHighlighted) => {
           const rowEnd = renderRowEnd?.(entry, { isHighlighted, isSelected });
           return (
@@ -1194,7 +1184,7 @@ export const ModelPickerList: React.FC<ModelPickerListProps> = ({
             useScrollShadow
             scrollShadowSize={12}
             outerClassName={sectionRail ? 'min-h-0 flex-1' : maxHeightClassName}
-            className="oc-sticky-fade-scroller overlay-scrollbar-target--no-gutter"
+            className="oc-sticky-fade-scroller"
             style={sectionRail ? undefined : maxHeightStyle}
             onScroll={stickyHeaders ? (event) => syncStickyFade(event.currentTarget) : undefined}
           >
@@ -1248,7 +1238,7 @@ export const ModelPickerList: React.FC<ModelPickerListProps> = ({
         store={selectionStore}
         navigation={navigation}
         itemRefs={itemRefs}
-        active={tooltipsEnabled && hasResults}
+        active={tooltipsEnabled}
         hasStartRail={sectionRail}
         layoutVersion={`${virtualItems[0]?.index ?? 0}:${virtualItems.length}:${rows.length}`}
         describe={describeEntry}

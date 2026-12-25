@@ -23,7 +23,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { type IntegrationCatalogStatusTone } from '@/components/sections/integrations/IntegrationCatalogCard';
 import { McpOAuthSignIn } from '@/components/sections/mcp/McpOAuthSignIn';
-import { MCP_DRAFT_OAUTH_UNSET } from '@/components/sections/mcp/mcpDraft';
+import { emptyMcpDraft } from '@/components/sections/mcp/mcpDraft';
 import { cn } from '@/lib/utils';
 import { CatalogRowAction, CatalogStatus, type CatalogCardStatus, type CatalogOperation } from './integrationsCatalog/CatalogRowAction';
 import { useI18n, type I18nKey } from '@/lib/i18n';
@@ -109,23 +109,7 @@ const CATEGORY_LABEL_KEY = {
 } satisfies Record<CatalogCategory, I18nKey>;
 
 const buildCatalogMcpDraft = (entry: CatalogEntry, component: CatalogMcpComponent, values: Record<string, string>, token: string): McpDraft => {
-  const base: McpDraft = {
-    name: entry.id,
-    scope: 'user',
-    type: 'local',
-    command: [],
-    url: '',
-    environment: [],
-    headers: [],
-    ...MCP_DRAFT_OAUTH_UNSET,
-    oauthAuthServerMetadataUrl: '',
-    protocol: 'auto',
-    timeoutStartup: '',
-    timeoutCatalog: '',
-    timeoutExecution: '',
-    codemode: 'default',
-    disabled: false,
-  };
+  const base = emptyMcpDraft(entry.id);
   if (component.remote) {
     const header = component.remote.tokenHeader;
     const tokenValue = token.trim();
@@ -972,7 +956,7 @@ export function IntegrationsCatalogView(): React.ReactNode {
               <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
                 <span className="inline-flex items-center gap-1">
                   {entry.publisher}
-                  {entry.verified ? <Icon name="verified-badge" className="size-4 text-[var(--status-info)]" aria-label={t('integrationsCatalog.detail.official')} /> : null}
+                  <Icon name="verified-badge" className="size-4 text-[var(--status-info)]" aria-label={t('integrationsCatalog.detail.official')} />
                 </span>
                 {installed || entry.status === 'beta' ? (
                   <CatalogStatus label={installed ? status.label : t('integrationsCatalog.status.beta')} tone={installed ? status.tone : 'neutral'} />

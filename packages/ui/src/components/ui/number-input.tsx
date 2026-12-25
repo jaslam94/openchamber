@@ -69,14 +69,11 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
     const id = React.useId()
     const label = props['aria-label']
     const isFocusedRef = React.useRef(false)
+    const typedValueRef = React.useRef<number | null>(null)
     const ignoreNextClickRef = React.useRef(false)
     const swallowNextClickCleanupRef = React.useRef<(() => void) | null>(null)
 
     const swallowNextClick = React.useCallback(() => {
-      if (typeof document === 'undefined' || typeof window === 'undefined') {
-        return
-      }
-
       swallowNextClickCleanupRef.current?.()
 
       const handleCaptureClick = (event: MouseEvent) => {
@@ -108,9 +105,10 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
     }, [])
 
     React.useEffect(() => {
-      if (deferExternalValueWhileFocused && isFocusedRef.current) {
+      if (isFocusedRef.current && (deferExternalValueWhileFocused || value === typedValueRef.current)) {
         return
       }
+      typedValueRef.current = null
       setDraft(value == null ? '' : String(value))
     }, [deferExternalValueWhileFocused, value])
 
@@ -128,10 +126,11 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
     }, [baseValue])
 
     const commitValue = React.useCallback(
-      (rawValue: number) => {
+      (rawValue: number, typed = false) => {
         const clamped = clamp(rawValue, min, max)
         const normalized = normalizeToStep(clamped, step)
         committedValueRef.current = normalized
+        typedValueRef.current = typed ? normalized : null
         onValueChange(normalized)
       },
       [max, min, onValueChange, step]
@@ -178,7 +177,7 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
           return
         }
 
-        commitValue(parsed)
+        commitValue(parsed, true)
       },
       [commitValue, deferExternalValueWhileFocused, onClear]
     )
@@ -259,7 +258,6 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
           className={cn(
             "oc-surface-elevated flex h-8 shrink-0 items-stretch overflow-x-hidden overflow-y-hidden rounded-md oc-raised oc-field bg-surface-elevated select-none overscroll-contain",
             "[-webkit-user-select:none] [-webkit-touch-callout:none]",
-            "disabled:pointer-events-none disabled:opacity-50",
             containerClassName
           )}
         >
@@ -318,7 +316,6 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
         data-invalid={invalid}
         className={cn(
           "oc-surface-elevated flex h-8 shrink-0 items-stretch overflow-x-hidden overflow-y-hidden rounded-md oc-raised oc-field caret-[var(--primary-base)] bg-surface-elevated",
-          "disabled:pointer-events-none disabled:opacity-50",
           "transition-[background-color,border-color,box-shadow] duration-150 ease-in-out",
           containerClassName
         )}

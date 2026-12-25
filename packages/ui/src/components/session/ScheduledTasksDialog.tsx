@@ -16,7 +16,7 @@ import { useSessionUIStore } from '@/sync/session-ui-store';
 import { useDirectoryStore } from '@/stores/useDirectoryStore';
 import { refreshGlobalSessions, useGlobalSessionsStore } from '@/stores/useGlobalSessionsStore';
 import { subscribeOpenchamberEvents } from '@/lib/openchamberEvents';
-import { openSessionFromRoute } from '@/lib/router/openSessionFromRoute';
+import { openSession } from '@/lib/router/openSessionFromRoute';
 import { PROJECT_ICON_MAP, resolveProjectColor, ProjectIconImage } from '@/lib/projectMeta';
 import { useThemeSystem } from '@/contexts/useThemeSystem';
 import { cn, formatDirectoryName } from '@/lib/utils';
@@ -98,27 +98,27 @@ const formatRelativeTime = (value: number | undefined, t: ReturnType<typeof useI
   const abs = Math.abs(diff);
   const minute = 60_000;
   const hour = 60 * minute;
-  const day = 24 * hour;
   const future = diff >= 0;
   if (abs < minute) {
     return future ? t('sessions.scheduledTasks.dialog.relativeTime.inLessThanOneMinute') : t('sessions.scheduledTasks.dialog.relativeTime.justNow');
   }
-  if (abs < hour) {
-    const m = Math.round(abs / minute);
+  const minutes = Math.round(abs / minute);
+  if (minutes < 60) {
     return future
-      ? t('sessions.scheduledTasks.dialog.relativeTime.inMinutes', { count: m })
-      : t('sessions.scheduledTasks.dialog.relativeTime.minutesAgo', { count: m });
+      ? t('sessions.scheduledTasks.dialog.relativeTime.inMinutes', { count: minutes })
+      : t('sessions.scheduledTasks.dialog.relativeTime.minutesAgo', { count: minutes });
   }
-  if (abs < day) {
-    const h = Math.floor(abs / hour);
-    const m = Math.round((abs % hour) / minute);
+  if (minutes < 24 * 60) {
+    const h = Math.floor(minutes / 60);
+    const m = minutes % 60;
     const body = m > 0 ? `${h}h ${m}m` : `${h}h`;
     return future
       ? t('sessions.scheduledTasks.dialog.relativeTime.inDuration', { duration: body })
       : t('sessions.scheduledTasks.dialog.relativeTime.durationAgo', { duration: body });
   }
-  const d = Math.floor(abs / day);
-  const h = Math.round((abs % day) / hour);
+  const hours = Math.round(abs / hour);
+  const d = Math.floor(hours / 24);
+  const h = hours % 24;
   const body = h > 0 ? `${d}d ${h}h` : `${d}d`;
   return future
     ? t('sessions.scheduledTasks.dialog.relativeTime.inDuration', { duration: body })
@@ -127,11 +127,11 @@ const formatRelativeTime = (value: number | undefined, t: ReturnType<typeof useI
 
 type StatusTone = 'success' | 'error' | 'warning' | 'muted';
 
-type TaskStatusMeta = { tone: StatusTone; Icon: IconName; spin?: boolean };
+type TaskStatusMeta = { tone: StatusTone; Icon: IconName };
 const STATUS_META = {
   success: { tone: 'success', Icon: 'checkbox-circle' },
   error: { tone: 'error', Icon: 'error-warning' },
-  running: { tone: 'warning', Icon: 'loader-4', spin: true },
+  running: { tone: 'warning', Icon: 'loader-4' },
   idle: { tone: 'muted', Icon: 'pulse' },
   queued: { tone: 'warning', Icon: 'pulse' },
   sent: { tone: 'success', Icon: 'checkbox-circle' },
@@ -168,12 +168,13 @@ export function ScheduledTasksView({ layout, onLeave }: {
   const timeFormatPreference = useUIStore((state) => state.timeFormatPreference);
   const storedProjects = useProjectsStore((state) => state.projects);
   const projects = useProjectsInSidebarOrder(storedProjects);
-  const activeProject = useProjectsStore((state) => state.getActiveProject());
+  const activeProjectID = useProjectsStore((state) => state.getActiveProject()?.id ?? '');
   const homeDirectory = useDirectoryStore((state) => state.homeDirectory);
   const { currentTheme } = useThemeSystem();
 
   const [selectedProjectID, setSelectedProjectID] = React.useState<string>('');
   const selectedProjectRef = React.useRef<string>('');
+  const pickedProjectRef = React.useRef<{ projectID: string; activeProjectID: string } | null>(null);
   const listOwnerRef = React.useRef<string>('');
   const [taskRequestGate] = React.useState(createTaskRequestGate);
   const editorOwnerRef = React.useRef<string>('');
@@ -281,15 +282,17 @@ export function ScheduledTasksView({ layout, onLeave }: {
   }, [commitTaskList, recordCount, taskRequestGate, t]);
 
   React.useEffect(() => {
-    const preferredProjectID = activeProject?.id || storedProjects[0]?.id || (chatsAvailable ? CHAT_DRAFT_PROJECT_ID : '');
-    selectProjectScope(preferredProjectID);
-    if (preferredProjectID) {
-      void reloadTasks(preferredProjectID);
-    } else {
-      commitTaskList('', []);
-      setLoading(false);
-    }
-  }, [activeProject, storedProjects, chatsAvailable, reloadTasks, selectProjectScope, commitTaskList]);
+    const picked = pickedProjectRef.current;
+    const keepsPick = picked !== null && picked.activeProjectID === activeProjectID && (picked.projectID === CHAT_DRAFT_PROJECT_ID
+      ? chatsAvailable
+      : storedProjects.some((project) => project.id === picked.projectID));
+    if (!keepsPick) pickedProjectRef.current = null;
+    const nextProjectID = keepsPick
+      ? picked.projectID
+      : activeProjectID || storedProjects[0]?.id || (chatsAvailable ? CHAT_DRAFT_PROJECT_ID : '');
+    selectProjectScope(nextProjectID);
+    void reloadTasks(nextProjectID);
+  }, [activeProjectID, storedProjects, chatsAvailable, reloadTasks, selectProjectScope]);
 
   React.useEffect(() => {
     let timeoutID: ReturnType<typeof setTimeout> | null = null;
@@ -413,9 +416,9 @@ export function ScheduledTasksView({ layout, onLeave }: {
   const openLastRunSession = React.useCallback((task: ScheduledTask) => {
     const sessionId = task.state?.lastSessionId;
     if (!sessionId) return;
-    void openSessionFromRoute(sessionId);
+    void openSession(sessionId);
     if (!useGlobalSessionsStore.getState().entityById.has(sessionId)) {
-      void refreshGlobalSessions().then(() => openSessionFromRoute(sessionId));
+      void refreshGlobalSessions().then(() => openSession(sessionId));
     }
     onLeave('session');
   }, [onLeave]);
@@ -484,13 +487,9 @@ export function ScheduledTasksView({ layout, onLeave }: {
   };
 
   const selectProject = (nextProjectID: string) => {
+    pickedProjectRef.current = { projectID: nextProjectID, activeProjectID };
     selectProjectScope(nextProjectID);
-    if (nextProjectID) {
-      void reloadTasks(nextProjectID);
-    } else {
-      commitTaskList('', []);
-      setLoading(false);
-    }
+    void reloadTasks(nextProjectID);
   };
 
   const tasksList = (
@@ -517,11 +516,7 @@ export function ScheduledTasksView({ layout, onLeave }: {
               : status === 'cancelled' ? t('sessions.scheduledTasks.dialog.status.cancelled')
               : status === 'success'
               ? t('sessions.scheduledTasks.dialog.status.success')
-              : status === 'error'
-                ? t('sessions.scheduledTasks.dialog.status.error')
-                : status === 'running'
-                  ? t('sessions.scheduledTasks.dialog.status.running')
-                  : t('sessions.scheduledTasks.dialog.status.idle');
+              : t('sessions.scheduledTasks.dialog.status.error');
             const nextAt = task.state?.nextRunAt;
             const lastAt = task.state?.lastRunAt;
 
@@ -584,7 +579,7 @@ export function ScheduledTasksView({ layout, onLeave }: {
                             className="inline-flex items-center gap-1"
                             style={{ color: `var(--status-${meta.tone})` }}
                           >
-                            {meta.spin ? <Spinner className="h-3.5 w-3.5" /> : <Icon name={meta.Icon} className="h-3.5 w-3.5" />}
+                            <Icon name={meta.Icon} className="h-3.5 w-3.5" />
                             {statusLabel}
                           </span>
                         ) : status !== 'idle' ? (

@@ -29,16 +29,16 @@ afterEach(() => {
 });
 
 test('the overlay glass follows the theme, and falls back to the dark glass without tokens', () => {
-  expect(resolveAnnotationOverlayTheme('dark').glassFilter).toBe('blur(26px) brightness(0.56) saturate(1.65)');
+  expect(resolveAnnotationOverlayTheme().glassFilter).toBe('blur(26px) brightness(0.56) saturate(1.65)');
 
   const style = dom.document.documentElement.style;
   style.setProperty('--oc-glass-blur', '22px');
   style.setProperty('--oc-glass-brightness', '1.15');
   style.setProperty('--oc-glass-saturation', '1.2');
-  expect(resolveAnnotationOverlayTheme('light').glassFilter).toBe('blur(22px) brightness(1.15) saturate(1.2)');
+  expect(resolveAnnotationOverlayTheme().glassFilter).toBe('blur(22px) brightness(1.15) saturate(1.2)');
 });
 
 test('reduced transparency drops the filter', () => {
   reducedTransparency = true;
-  expect(resolveAnnotationOverlayTheme('dark').glassFilter).toBe('none');
+  expect(resolveAnnotationOverlayTheme().glassFilter).toBe('none');
 });

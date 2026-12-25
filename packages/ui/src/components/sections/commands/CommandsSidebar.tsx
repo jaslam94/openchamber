@@ -103,21 +103,12 @@ export const CommandsSidebar: React.FC<CommandsSidebarProps> = ({ onItemSelect }
 
   };
 
-  const handleDeleteCommand = async (command: Command) => {
-    if (isCommandBuiltIn(command)) {
-      toast.error(t('settings.commands.sidebar.toast.builtInCannotDelete'));
-      return;
-    }
-
+  const handleDeleteCommand = (command: Command) => {
     setConfirmActionCommand(command);
     setConfirmActionType('delete');
   };
 
-  const handleResetCommand = async (command: Command) => {
-    if (!isCommandBuiltIn(command)) {
-      return;
-    }
-
+  const handleResetCommand = (command: Command) => {
     setConfirmActionCommand(command);
     setConfirmActionType('reset');
   };
@@ -171,7 +162,7 @@ export const CommandsSidebar: React.FC<CommandsSidebarProps> = ({ onItemSelect }
       subagent: command.subagent,
     });
     setSelectedCommand(newName);
-
+    onItemSelect?.();
   };
 
   const handleOpenRenameDialog = (command: Command) => {

@@ -229,7 +229,8 @@ const ExtensionDetail: React.FC<ExtensionHandlers & { guest: InstalledGuest; onB
     return () => { current = false; };
   }, [guest.id, guest.revision, watchesService]);
   const location = guest.path || guest.id;
-  const hasPermissions = Boolean(permissions) || Boolean(guest.service);
+  const hasPermissions = Boolean(guest.service)
+    || (guest.capabilities.requested.includes('notify') && guest.capabilities.granted.includes('notify'));
   const opencodePlugins = useGuestsStore((store) => store.opencodePlugins);
   const [pluginAdded, setPluginAdded] = React.useState<string | null>(null);
   const pluginNotice = openCodePluginNotice({ guest, plugins: opencodePlugins, active: state.active, added: pluginAdded });
@@ -411,7 +412,6 @@ const ExtensionDetail: React.FC<ExtensionHandlers & { guest: InstalledGuest; onB
                 guest={guest}
                 binding={binding}
                 busy={busy}
-                onSaved={loadGuestCatalog}
               />
             ))
             : null}
@@ -604,13 +604,13 @@ export const ExtensionsPage: React.FC = () => {
     result: Awaited<ReturnType<typeof installGuest>>,
     source: InstallSource,
     options: { allowConflictDialog?: boolean } = {},
-  ): Promise<boolean> => {
+  ): Promise<void> => {
     if (!result.ok && result.code === 'unreadable') {
       setInstallValue('');
       setReinstall(null);
       toast.error(t(errorToastKey(result.code)));
       await loadGuestCatalog();
-      return false;
+      return;
     }
     if (!result.ok) {
       if (
@@ -625,7 +625,7 @@ export const ExtensionsPage: React.FC = () => {
           source,
           name: existing?.name ?? result.id ?? (source.kind === 'file' ? source.file.name : source.input),
         });
-        return false;
+        return;
       }
       if (result.code === 'host-too-old') {
         toast.error(
@@ -639,7 +639,7 @@ export const ExtensionsPage: React.FC = () => {
           description: result.reason ?? (result.diagnostic ? describeGuestRequestFailure(result.diagnostic, t) : undefined),
         });
       }
-      return false;
+      return;
     }
     setInstallValue('');
     setReinstall(null);
@@ -654,7 +654,6 @@ export const ExtensionsPage: React.FC = () => {
       setNewlyAddedId(result.guest.id);
       setApproval(result.guest);
     }
-    return true;
   };
 
   const runInstall = async (source: InstallSource, options: { replace?: boolean } = {}) => {
@@ -700,7 +699,6 @@ export const ExtensionsPage: React.FC = () => {
   };
 
   const browseFolder = async () => {
-    if (!nativePaths) return;
     const res = await requestDirectoryAccess('');
     if (res.success && res.path) {
       await runInstall({ kind: 'input', input: res.path });
@@ -1098,7 +1096,7 @@ export const ExtensionsPage: React.FC = () => {
               ))}
             </div>
           )}
-          {status === 'ready' && !hasItems && !unsupported ? (
+          {status === 'ready' && !hasItems ? (
             <p className="pt-4 typography-meta text-muted-foreground">{t('settings.extensions.empty')}</p>
           ) : null}
         </div>

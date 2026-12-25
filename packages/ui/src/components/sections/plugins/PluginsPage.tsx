@@ -245,7 +245,10 @@ const PluginEditor: React.FC = () => {
       const options = parseOptionsJson(draft.optionsJson);
       if (!options.ok) return autosaveFailed(t('settings.plugins.page.field.options.invalidJson'));
 
-      const result = await updateEntry(selectedEntry.id, { spec, options: options.value });
+      const result = await updateEntry(selectedEntry.id, {
+        spec,
+        options: options.value ?? (selectedEntry.options ? {} : undefined),
+      });
       if (result.invalidSpec) return autosaveFailed(t('settings.plugins.validation.specUnloadable'));
       if (!result.ok) {
         return autosaveFailed(result.message || t('settings.plugins.toast.reloadFailed'));

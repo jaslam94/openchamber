@@ -62,7 +62,6 @@ type SortableTabsStripProps = {
   layoutMode?: 'scrollable' | 'fit';
   scrollWithWheel?: boolean;
   variant?: 'default' | 'active-pill' | 'animated';
-  activePillInsetClassName?: string;
   activePillButtonClassName?: string;
   pillSize?: 'toolbar' | 'form';
   inactiveTabsIconOnly?: boolean;
@@ -73,7 +72,6 @@ type SortableTabsStripProps = {
   tabContextMenu?: (args: {
     id: string;
     index: number;
-    isActive: boolean;
     allIds: string[];
     close: () => void;
   }) => React.ReactNode;
@@ -137,7 +135,6 @@ export const SortableTabsStrip: React.FC<SortableTabsStripProps> = ({
   layoutMode = 'scrollable',
   scrollWithWheel = false,
   variant = 'default',
-  activePillInsetClassName,
   activePillButtonClassName,
   pillSize = 'toolbar',
   inactiveTabsIconOnly = false,
@@ -163,9 +160,7 @@ export const SortableTabsStrip: React.FC<SortableTabsStripProps> = ({
   const isAnimatedVariant = variant === 'animated';
   const usesActivePillIndicator = isActivePillVariant || isAnimatedVariant;
   const useUnderlineIndicator = isDefaultVariant;
-  const usesIndicator = usesActivePillIndicator || useUnderlineIndicator;
   const useIntrinsicPillSizing = isActivePillVariant && isScrollable;
-  const showPillTrackBackground = usesActivePillIndicator;
   const hugsContents = usesActivePillIndicator && intrinsicWidth;
   const shouldAnimateActivePill = animateActivePill ?? usesActivePillIndicator;
   const reorderEnabled = typeof onReorder === 'function';
@@ -180,7 +175,7 @@ export const SortableTabsStrip: React.FC<SortableTabsStripProps> = ({
   const previousOrderKeyRef = React.useRef<string | null>(null);
 
   const pillNudge = React.useMemo(() => {
-    if (!usesIndicator || !pressedId || !activeId || pressedId === activeId) {
+    if (!pressedId || !activeId || pressedId === activeId) {
       return 0;
     }
     const pressedIndex = items.findIndex((item) => item.id === pressedId);
@@ -190,7 +185,7 @@ export const SortableTabsStrip: React.FC<SortableTabsStripProps> = ({
     }
     const towardLater = isRtl ? -PILL_NUDGE_PX : PILL_NUDGE_PX;
     return pressedIndex > activeIndex ? towardLater : -towardLater;
-  }, [activeId, isRtl, items, pressedId, usesIndicator]);
+  }, [activeId, isRtl, items, pressedId]);
 
   const sensors = useSensors(
     useSensor(WindowMouseSensor, { activationConstraint: { distance: 8 } }),
@@ -219,7 +214,7 @@ export const SortableTabsStrip: React.FC<SortableTabsStripProps> = ({
   }, []);
 
   const updateActivePillRect = React.useCallback(() => {
-    if (!usesIndicator || !activeId) {
+    if (!activeId) {
       setPillRect((prev) => (prev === null ? prev : null));
       return;
     }
@@ -248,7 +243,7 @@ export const SortableTabsStrip: React.FC<SortableTabsStripProps> = ({
     };
 
     setPillRect((prev) => (isSamePillRect(prev, nextRect) ? prev : nextRect));
-  }, [activeId, isSamePillRect, usesIndicator]);
+  }, [activeId, isSamePillRect]);
 
   const updateOverflow = React.useCallback(() => {
     const element = isScrollable ? scrollRef.current : null;
@@ -291,12 +286,6 @@ export const SortableTabsStrip: React.FC<SortableTabsStripProps> = ({
     }
 
     element.addEventListener('scroll', updateOverflow, { passive: true });
-    if (!globalThis.ResizeObserver) {
-      scheduleUpdateOverflow();
-      return () => {
-        element.removeEventListener('scroll', updateOverflow);
-      };
-    }
     const observer = new ResizeObserver(scheduleUpdateOverflow);
     observer.observe(element);
 
@@ -307,11 +296,6 @@ export const SortableTabsStrip: React.FC<SortableTabsStripProps> = ({
   }, [isScrollable, items.length, scheduleUpdateOverflow, updateOverflow]);
 
   React.useEffect(() => {
-    if (!usesIndicator) {
-      setPillRect(null);
-      return;
-    }
-
     scheduleUpdateActivePillRect();
 
     const element = scrollRef.current;
@@ -337,21 +321,15 @@ export const SortableTabsStrip: React.FC<SortableTabsStripProps> = ({
     return () => {
       observer.disconnect();
     };
-  }, [activeId, items.length, scheduleUpdateActivePillRect, usesIndicator]);
+  }, [activeId, items.length, scheduleUpdateActivePillRect]);
 
   const itemOrderKey = itemIDs.join('\u0000');
 
   React.useLayoutEffect(() => {
     scheduleUpdateActivePillRect();
-  }, [activeId, itemOrderKey, scheduleUpdateActivePillRect, usesIndicator]);
+  }, [activeId, itemOrderKey, scheduleUpdateActivePillRect]);
 
   React.useLayoutEffect(() => {
-    if (!usesIndicator) {
-      pillTransitionReadyRef.current = false;
-      setPillTransitionEnabled(false);
-      return;
-    }
-
     const orderChanged = previousOrderKeyRef.current !== itemOrderKey;
     previousOrderKeyRef.current = itemOrderKey;
 
@@ -371,7 +349,7 @@ export const SortableTabsStrip: React.FC<SortableTabsStripProps> = ({
 
     lastSwitchAtRef.current = performance.now();
     setPillTransitionEnabled(true);
-  }, [activeId, itemOrderKey, usesIndicator]);
+  }, [activeId, itemOrderKey]);
 
   React.useEffect(() => {
     if (!isScrollable || !activeId) {
@@ -480,9 +458,8 @@ export const SortableTabsStrip: React.FC<SortableTabsStripProps> = ({
           usesActivePillIndicator ? 'items-center overflow-x-hidden overflow-y-hidden' : 'items-stretch',
           usesActivePillIndicator && !intrinsicWidth && '@container/pill-tabs',
           usesActivePillIndicator && 'pill-tabs__track',
-          usesActivePillIndicator && (activePillInsetClassName ?? 'gap-0.5 py-0.5'),
           useUnderlineIndicator && 'items-center overflow-y-hidden',
-          showPillTrackBackground && 'rounded-lg bg-[color-mix(in_srgb,var(--foreground)_4%,transparent)] p-0.5 gap-0.5',
+          usesActivePillIndicator && 'rounded-lg bg-[color-mix(in_srgb,var(--foreground)_4%,transparent)] p-0.5 gap-0.5',
           isScrollable
             ? 'overflow-x-auto scrollbar-none'
             : 'overflow-x-hidden',
@@ -532,7 +509,7 @@ export const SortableTabsStrip: React.FC<SortableTabsStripProps> = ({
           const showInactiveIconOnly = (iconOnly || (inactiveTabsIconOnly && !isActive)) && usesActivePillIndicator && Boolean(item.icon);
           const shouldShowLabel = !showInactiveIconOnly;
           const shouldShowIcon = Boolean(item.icon);
-          const useIntrinsicActiveTab = inactiveTabsIconOnly && usesActivePillIndicator && isActive && !isScrollable && !useIntrinsicPillSizing;
+          const useIntrinsicActiveTab = inactiveTabsIconOnly && usesActivePillIndicator && isActive && !isScrollable;
           const closable = item.closable !== false && Boolean(onClose);
           const closeReplacesIcon = closable && Boolean(item.icon);
           const closeLabel = item.closeLabel ?? t('contextPanel.tab.closeTabAria', { label: item.label });
@@ -560,7 +537,7 @@ export const SortableTabsStrip: React.FC<SortableTabsStripProps> = ({
               <Icon name="close" className="h-3.5 w-3.5" />
             </span>,
           );
-          const wrapperClassName = (isScrollable || useIntrinsicPillSizing)
+          const wrapperClassName = isScrollable
             ? (useIntrinsicPillSizing ? 'shrink-0' : undefined)
             : usesActivePillIndicator
               ? (useIntrinsicActiveTab
@@ -588,7 +565,6 @@ export const SortableTabsStrip: React.FC<SortableTabsStripProps> = ({
             ? tabContextMenu({
               id: item.id,
               index,
-              isActive,
               allIds: itemIDs,
               close: () => onClose?.(item.id),
             })
@@ -601,7 +577,7 @@ export const SortableTabsStrip: React.FC<SortableTabsStripProps> = ({
                 onMouseDown={handleMouseDown}
                 className={cn(
                   'group flex h-full min-w-0 flex-nowrap items-center',
-                  (isScrollable || useIntrinsicPillSizing)
+                  isScrollable
                     ? 'shrink-0'
                     : usesActivePillIndicator
                       ? 'w-full'
@@ -620,16 +596,16 @@ export const SortableTabsStrip: React.FC<SortableTabsStripProps> = ({
                   aria-label={showInactiveIconOnly ? (item.title ?? item.label) : undefined}
                   onClick={() => onSelect(item.id)}
                   onDoubleClick={onDoubleClickTab ? () => onDoubleClickTab(item.id) : undefined}
-                  onPointerDown={usesIndicator ? () => {
+                  onPointerDown={() => {
                     setPillTransitionEnabled(true);
                     setPressedId(item.id);
-                  } : undefined}
-                  onPointerUp={usesIndicator ? () => setPressedId(null) : undefined}
-                  onPointerLeave={usesIndicator ? () => setPressedId(null) : undefined}
-                  onPointerCancel={usesIndicator ? () => setPressedId(null) : undefined}
+                  }}
+                  onPointerUp={() => setPressedId(null)}
+                  onPointerLeave={() => setPressedId(null)}
+                  onPointerCancel={() => setPressedId(null)}
                   className={cn(
                     usesActivePillIndicator
-                      ? 'animated-tabs__button pill-tabs__button relative z-10 flex flex-1 min-w-0 flex-nowrap items-center justify-center rounded-md text-sm font-medium transition-colors duration-150 !min-h-0 active:[transform:none]!'
+                      ? 'pill-tabs__button relative z-10 flex flex-1 min-w-0 flex-nowrap items-center justify-center rounded-md text-sm font-medium transition-colors duration-150 !min-h-0 active:[transform:none]!'
                       : 'flex h-full min-w-0 flex-nowrap items-center typography-micro',
                     usesActivePillIndicator && (showInactiveIconOnly ? 'gap-0' : 'gap-1.5'),
                     usesActivePillIndicator
@@ -665,7 +641,7 @@ export const SortableTabsStrip: React.FC<SortableTabsStripProps> = ({
                           {closeReplacesIcon ? closeInsideTab : null}
                         </span>
                       ) : null}
-                      {shouldShowLabel ? <span className={cn('animated-tabs__label truncate', item.preview && 'italic')}><TabLabelText item={item} /></span> : null}
+                      {shouldShowLabel ? <span className={cn('truncate', item.preview && 'italic')}><TabLabelText item={item} /></span> : null}
                       {shouldShowLabel ? item.accessory : null}
                     </>
                   ) : (

@@ -40,7 +40,6 @@ import { useAgentColors } from '@/hooks/useAgentColors';
 import { useDeviceInfo } from '@/lib/device';
 import { mergeModelMetadataWithLiveModel } from '@/lib/modelMetadata';
 import { getModelDisplayName as getSharedModelDisplayName } from '@/lib/modelDisplay';
-import { getEditModeColors } from '@/lib/permissions/editModeColors';
 import { cn } from '@/lib/utils';
 import { usePopupSideOnOpen } from '@/components/ui/popup-side';
 import { useWidthMorph } from '@/lib/motion/useSizeMorph';
@@ -258,8 +257,7 @@ const IconBadge: React.FC<{ iconName: IconComponent; label: string }> = ({ iconN
 
 const EditModeIcon: React.FC<{ mode: EditPermissionMode; className?: string }> = ({ mode, className }) => {
     const combinedClassName = cn(className, 'flex-shrink-0');
-    const modeColors = getEditModeColors(mode);
-    const iconColor = modeColors ? modeColors.text : 'var(--foreground)';
+    const iconColor = mode === 'full' || mode === 'allow' ? 'var(--status-info)' : 'var(--foreground)';
     const iconStyle = { color: iconColor };
 
     if (mode === 'full') {
@@ -504,7 +502,6 @@ export const ModelControls: React.FC<ModelControlsProps> = ({
     const activeModelPickerEntryRef = React.useRef<ModelPickerEntry | undefined>(undefined);
     const [pendingThinkingVariants, setPendingThinkingVariants] = React.useState<Map<string, string | undefined>>(new Map());
     const [adjustedThinkingModels, setAdjustedThinkingModels] = React.useState<Set<string>>(new Set());
-    const [modelPickerRenderVersion, setModelPickerRenderVersion] = React.useState(0);
 
     React.useEffect(() => {
         if (activeMobilePanel !== 'model') {
@@ -2018,7 +2015,6 @@ export const ModelControls: React.FC<ModelControlsProps> = ({
             } else {
                 rememberVariantForModel(providerID, modelID, nextVariant ?? null);
             }
-            setModelPickerRenderVersion((version) => version + 1);
             return true;
         };
 
@@ -2201,7 +2197,6 @@ export const ModelControls: React.FC<ModelControlsProps> = ({
                                 isFavorite={(entry) => isFavoriteModel(entry.providerID, entry.modelID)}
                                 onToggleFavorite={(entry) => toggleFavoriteModel(entry.providerID, entry.modelID)}
                                 renderRowEnd={renderModelActions}
-                                renderVersion={modelPickerRenderVersion}
                                 onReorderFavorite={(active, over) => reorderFavoriteModel(
                                     active.providerID,
                                     active.modelID,

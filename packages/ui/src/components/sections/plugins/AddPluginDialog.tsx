@@ -24,7 +24,6 @@ type TabKey = 'npm' | 'path' | 'file';
 interface AddPluginDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  defaultScope?: PluginScope;
 }
 
 const FILENAME_PATTERN = /^[a-z0-9][a-z0-9-_.]*\.(js|ts|mjs|cjs)$/;
@@ -46,7 +45,6 @@ function parseOptions(raw: string): { ok: true; value?: Record<string, unknown> 
 export const AddPluginDialog: React.FC<AddPluginDialogProps> = ({
   open,
   onOpenChange,
-  defaultScope = 'user',
 }) => {
   const { t } = useI18n();
   const directory = React.useContext(SettingsDirectoryContext);
@@ -59,7 +57,7 @@ export const AddPluginDialog: React.FC<AddPluginDialogProps> = ({
   const [optionsJson, setOptionsJson] = React.useState('');
   const [fileName, setFileName] = React.useState('');
   const [content, setContent] = React.useState('');
-  const [scope, setScope] = React.useState<PluginScope>(defaultScope);
+  const [scope, setScope] = React.useState<PluginScope>('user');
   const [submitting, setSubmitting] = React.useState(false);
   const [specRejected, setSpecRejected] = React.useState(false);
 
@@ -69,8 +67,8 @@ export const AddPluginDialog: React.FC<AddPluginDialogProps> = ({
     setOptionsJson('');
     setFileName('');
     setContent('');
-    setScope(defaultScope);
-  }, [defaultScope]);
+    setScope('user');
+  }, []);
 
   React.useEffect(() => {
     if (open) {
@@ -93,11 +91,7 @@ export const AddPluginDialog: React.FC<AddPluginDialogProps> = ({
   const fileNameEmpty = tab === 'file' && fileName.trim() === '';
 
   const submitDisabled =
-    submitting ||
-    optionsInvalid ||
-    (tab === 'npm' && specEmpty) ||
-    (tab === 'path' && specEmpty) ||
-    (tab === 'file' && (fileNameEmpty || fileNameInvalid || contentEmpty));
+    submitting || optionsInvalid || specEmpty || fileNameEmpty || fileNameInvalid || contentEmpty;
 
   const handleSubmit = async () => {
     if (submitDisabled) return;
@@ -122,7 +116,7 @@ export const AddPluginDialog: React.FC<AddPluginDialogProps> = ({
       } else if (result.invalidSpec) {
         setSpecRejected(true);
       } else {
-        toast.error(result.message || t('settings.plugins.sidebar.toast.deleteFailed'));
+        toast.error(result.message || t('settings.common.status.saveFailed'));
       }
     } finally {
       setSubmitting(false);

@@ -105,12 +105,13 @@ for (const control of ['switch', 'checkbox'] as const) {
 test('a radio option takes its name and description from rich text and selects once from its gaps', async () => {
   let picks = 0;
   await render(
-    <SettingsRadioOption selected={false} onSelect={() => { picks += 1; }} label={<b>Dark</b>} description={<>Easy on the eyes</>} className="row" />,
+    <SettingsRadioOption selected={false} onSelect={() => { picks += 1; }} label={<b>Dark</b>} description={<>Easy on the eyes</>} />,
   );
   const radio = host.querySelector<HTMLElement>('[role="radio"]')!;
   expect(document.getElementById(radio.getAttribute('aria-labelledby') ?? '')?.textContent).toBe('Dark');
   expect(document.getElementById(radio.getAttribute('aria-describedby') ?? '')?.textContent).toBe('Easy on the eyes');
-  await click(host.querySelector<HTMLElement>('.row')!);
+  // SAFETY: the option renders its row as the only child of this host.
+  await click(host.firstElementChild as HTMLElement);
   expect(picks).toBe(1);
   await click(radio);
   expect(picks).toBe(2);

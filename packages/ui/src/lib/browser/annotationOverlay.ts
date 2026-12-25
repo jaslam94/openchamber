@@ -1,12 +1,9 @@
 import { ANNOTATION_CLOSE_CSS, ANNOTATION_EDITOR_SETUP } from './annotationOverlayClose';
 
 export type BrowserAnnotationOverlayTheme = {
-  readonly colorScheme: 'light' | 'dark';
   readonly primary: string;
   readonly primarySoft: string;
   readonly primaryContrast: string;
-  readonly surface: string;
-  readonly surfaceElevated: string;
   readonly glassSurface: string;
   readonly glassFilter: string;
   readonly border: string;

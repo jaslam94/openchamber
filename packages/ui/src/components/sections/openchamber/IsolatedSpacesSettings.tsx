@@ -159,7 +159,7 @@ export const IsolatedSpacesSettings: React.FC = () => {
       reportSettingsSaveState('saved');
       if (answer.enabled) void refreshSpacesJourney().catch(() => undefined);
       else {
-        useSpacesStore.getState().forgetForSwitchOff();
+        useSpacesStore.getState().resetForRuntimeSwitch();
         resetSpaceModelAccess();
         resetSpaceCreationRequests();
       }

@@ -67,14 +67,11 @@ interface ModelMultiSelectProps {
   onAdd: (model: ModelSelectionWithId) => void;
   onRemove: (index: number) => void;
   onUpdate?: (index: number, model: ModelSelectionWithId) => void;
-  minModels?: number;
   addButtonLabel?: string;
   showChips?: boolean;
   maxModels?: number;
   addButtonClassName?: string;
   dropdownSide?: 'top' | 'bottom';
-  dropdownClassName?: string;
-  containerClassName?: string;
   triggerIcon?: React.ReactNode;
   portal?: boolean;
   addButtonAriaLabel?: string;
@@ -87,14 +84,11 @@ export const ModelMultiSelect: React.FC<ModelMultiSelectProps> = ({
   onAdd,
   onRemove,
   onUpdate,
-  minModels,
   addButtonLabel,
   showChips = true,
   maxModels,
   addButtonClassName,
   dropdownSide = 'top',
-  dropdownClassName,
-  containerClassName,
   triggerIcon,
   portal = false,
   addButtonAriaLabel,
@@ -268,7 +262,7 @@ export const ModelMultiSelect: React.FC<ModelMultiSelectProps> = ({
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap gap-1.5 items-center">
-        <div className={cn('relative', containerClassName)} ref={dropdownRef}>
+        <div className="relative" ref={dropdownRef}>
           {addButtonTooltip ? <HoverTooltip label={addButtonTooltip}>{trigger}</HoverTooltip> : trigger}
 
           {isOpen && (!portal || portalStyle) ? mountPopup(
@@ -279,7 +273,6 @@ export const ModelMultiSelect: React.FC<ModelMultiSelectProps> = ({
                 portal
                   ? 'z-[60]'
                   : cn('absolute inset-s-0 z-50 w-[min(420px,calc(100vw-2rem))] max-w-[calc(100vw-2rem)]', dropdownSide === 'top' ? 'bottom-full mb-1' : 'top-full mt-1'),
-                dropdownClassName,
               )}
               style={portal ? portalStyle ?? undefined : undefined}
             >
@@ -379,14 +372,6 @@ export const ModelMultiSelect: React.FC<ModelMultiSelectProps> = ({
           </div>
         )}
       </div>
-
-      {minModels !== undefined && selectedModels.length < minModels && (
-        <p className="typography-micro text-muted-foreground">
-          {maxModels !== undefined
-            ? t('multirun.modelMultiSelect.validation.minToMax', { min: minModels, max: maxModels })
-            : t('multirun.modelMultiSelect.validation.minOnly', { min: minModels })}
-        </p>
-      )}
     </div>
   );
 };

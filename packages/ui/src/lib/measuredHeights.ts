@@ -25,7 +25,7 @@ export interface Measured<Value> {
   forget(key: string): void;
 }
 
-export type MeasuredHeights = Measured<number>;
+type MeasuredHeights = Measured<number>;
 
 export function createMeasured<Value>(storageKey: string, value: z.ZodType<Value>): Measured<Value> {
   let entries: Map<string, Value> | null = null;

@@ -364,11 +364,9 @@ export const MemorySection: React.FC<{
   const viewKey = memoryViewKey(scope, projectPath);
   const storedViewedAt = useUIStore((state) => state.agentMemoryViewedAt[viewKey] ?? 0);
 
-  const baselineRef = React.useRef(storedViewedAt);
   const [baseline, setBaseline] = React.useState(storedViewedAt);
   React.useEffect(() => {
-    baselineRef.current = useUIStore.getState().agentMemoryViewedAt[viewKey] ?? 0;
-    setBaseline(baselineRef.current);
+    setBaseline(useUIStore.getState().agentMemoryViewedAt[viewKey] ?? 0);
     return () => {
       markViewed(viewKey, Date.now());
     };
@@ -421,14 +419,14 @@ export const MemorySection: React.FC<{
   }, [deleteEntry, onOpenMemory, openMemoryId, projectPath, scope, t]);
 
   const handleSave = React.useCallback(async (memoryId: string, patch: { title?: string; body?: string }) => {
-    if (!await saveEntry(scope, memoryId, patch)) {
+    if (!await saveEntry(scope, memoryId, patch, projectPath)) {
       const detail = useAgentMemoryStore.getState().error;
       toast.error(
         t('rightSidebar.contextNotesTodo.memory.toast.saveFailed'),
         detail ? { description: detail } : undefined,
       );
     }
-  }, [saveEntry, scope, t]);
+  }, [projectPath, saveEntry, scope, t]);
 
   const dream = useAgentMemoryStore((state) => state.dream);
   const undoDream = useAgentMemoryStore((state) => state.undoDream);

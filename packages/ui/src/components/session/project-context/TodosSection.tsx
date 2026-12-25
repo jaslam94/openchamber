@@ -28,17 +28,11 @@ import {
   type ProjectTodoItem,
 } from '@/lib/projectContextApi';
 import { cn } from '@/lib/utils';
+import { generateUuid } from '@/lib/uuid';
 import { KnowledgeComposer } from './KnowledgeComposer';
 import { KNOWLEDGE_ICON_BUTTON_CLASS, useKnowledgeRevealClass } from './knowledgeRowStyle';
 import { KnowledgeMenu, KnowledgeRowContextMenu, type KnowledgeMenuItem } from './KnowledgeActions';
 import { insertTodoBeforeCompleted, sortTodosWithCompletedLast, unfinishedDependencies, withTodoCompleted } from './todoList';
-
-const createTodoId = (): string => {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return crypto.randomUUID();
-  }
-  return `todo_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-};
 
 const normalizeTodoText = (value: string): string => value.replace(/\r?\n/g, ' ').slice(0, PROJECT_TODO_TEXT_MAX_LENGTH);
 
@@ -46,7 +40,6 @@ type SortableTodoHandleProps = {
   attributes: ReturnType<typeof useSortable>['attributes'];
   listeners: ReturnType<typeof useSortable>['listeners'];
   setActivatorNodeRef: ReturnType<typeof useSortable>['setActivatorNodeRef'];
-  isDragging: boolean;
 };
 
 const SortableTodoItem: React.FC<{
@@ -72,7 +65,7 @@ const SortableTodoItem: React.FC<{
       }}
       className={cn(isDragging && 'opacity-60')}
     >
-      {children({ attributes, listeners, setActivatorNodeRef, isDragging })}
+      {children({ attributes, listeners, setActivatorNodeRef })}
     </li>
   );
 };
@@ -157,7 +150,7 @@ export const TodosSection: React.FC<{
   const reveal = useKnowledgeRevealClass();
 
   const handleAddTodo = React.useCallback((trimmed: string) => {
-    const id = createTodoId();
+    const id = generateUuid();
     const text = trimmed.slice(0, PROJECT_TODO_TEXT_MAX_LENGTH);
     onPersistTodos(insertTodoBeforeCompleted(todos, {
       id,

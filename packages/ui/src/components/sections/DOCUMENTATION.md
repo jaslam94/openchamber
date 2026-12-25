@@ -209,7 +209,9 @@ registers integrations per location once that location's plugins activate,
 and only `integration.list` waits for it. An unscoped write landed in the home
 location, which nobody had read yet: it booted there and answered
 "Integration not found", so every first connect failed and the retry worked.
-`credential.*` routes are not location-bound and stay unscoped.
+`credential.*` routes are not location-bound, but the Providers page sends
+them through the same client, so a paired machine's accounts change on that
+machine and not on the hub.
 
 On the Providers page that location is the project selected in Settings
 (`useSettingsDirectory`), the same one `PUT /api/provider` writes a custom
@@ -1065,8 +1067,8 @@ rule where it stands, removed rows drop theirs, rules the view cannot show (an
 `*` action with a resource pattern) pass through untouched, and only new rules
 are inserted (agent wildcard first, a tool's wildcard before its patterns, a
 pattern last), so decisions for tools the user did not touch never change. The
-arrow is computed from OpenCode's built-in defaults
-(`OPENCODE_DEFAULT_RULES`), the global `opencode.json` rules and the agent's
+arrow starts from OpenCode's built-in default, allow, then applies the global
+`opencode.json` rules and the agent's
 own wildcard, in that order. v1-only keys (`LEGACY_ACTIONS`) are neither shown
 nor written back.
 
@@ -1099,7 +1101,8 @@ Identity fields autosave through `useProjectIdentityAutoSave` after 450 ms.
 Unmounting flushes the pending valid name. Writes run serially and retain the
 latest committed edit during a write, including after unmount, with the captured
 project and save callback. Pending snapshots are retained per project when the
-mounted panel switches projects. A trailing edit reuses a completed icon operation.
+mounted panel switches projects, and switching to an unchanged project saves them
+at once. A trailing edit reuses a completed icon operation.
 Queues for the same project drain in order across editor remounts; other projects
 do not wait for them. Queue tails are released after success or failure.
 Empty names are never saved. Failed saves show an error toast.
@@ -1210,11 +1213,12 @@ The server treats `managedRemoteTunnelPresets` in a settings write as the comple
 set and deletes every saved tunnel and token it does not name. Only adding,
 removing and selecting a saved tunnel, and starting one, send the list. Until the
 page has read the saved tunnels once, it hides the saved-tunnel list and reads
-again after a tunnel type is picked, with Start off until that read lands so its
+again after a tunnel type is picked or Retry is pressed, with Start off until that read lands so its
 status snapshot cannot overwrite a tunnel started meanwhile. A type saved on the
 page stays selected
 when a later read completes: while a tunnel runs, status reports the running
-tunnel's type, which shows only in the active status.
+tunnel's type, which shows only in the active status. Retry repeats the operation
+that failed, so a failed read or stop never starts a tunnel.
 
 ### Why hide the list and not show it empty after a failed load
 
@@ -1326,6 +1330,9 @@ that deletes the tunnels the page never read.
 - Only local desktop extension installation hands the server a path. Web and remote desktop upload archives; file drops suppress browser navigation.
 - Extension updates serialize so failures leave completed updates intact. A runtime switch ends the batch, and increased capability requests wait for review.
 - Declining a new extension removes it; existing extensions may stay pending. Changed credential grants require approval again, and approval cannot override enterprise refusal.
+- Clearing a plugin's options sends an empty object, because the server keeps the stored options when the field is absent.
+- An MCP import reports `oauthEnabled: false` when the snippet has no `oauth` key, so only a snippet with client fields turns OAuth settings on.
+- An extension's sign-in poll stores a new status object each time. The card copies the settings only when their content changed, or typing is lost, and copies them after a save too, because a saved secret is absent from the public settings and its field has to clear.
 - Plugin pending state is per row so one response cannot enable another writing row. Control entries cannot acquire package options or file actions; discovered package directories remain OpenCode-owned.
 - Exact plugin pins update through npm; reinstallable names, ranges, tags and Git targets update through OpenCode. Runtime matching keeps package strings verbatim and resolves relative local paths against their declaring config file.
 - A failed plugin revision outranks a still-active older revision so its failed update remains visible.

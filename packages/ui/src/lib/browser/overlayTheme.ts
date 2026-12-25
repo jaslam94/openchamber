@@ -1,12 +1,11 @@
 import type { BrowserAnnotationOverlayTheme } from './annotationOverlay';
 
+const FALLBACK_OPAQUE_SURFACE = 'rgb(32, 32, 36)';
+
 const FALLBACK: BrowserAnnotationOverlayTheme = {
-  colorScheme: 'dark',
   primary: 'rgb(59, 130, 246)',
   primarySoft: 'rgba(59, 130, 246, 0.16)',
   primaryContrast: 'rgb(255, 255, 255)',
-  surface: 'rgb(24, 24, 27)',
-  surfaceElevated: 'rgb(32, 32, 36)',
   glassSurface: 'rgba(32, 32, 36, 0.78)',
   glassFilter: 'blur(26px) brightness(0.56) saturate(1.65)',
   border: 'rgba(255, 255, 255, 0.14)',
@@ -41,9 +40,9 @@ const createProbe = (): Probe | null => {
   };
 };
 
-export const resolveAnnotationOverlayTheme = (colorScheme: 'light' | 'dark'): BrowserAnnotationOverlayTheme => {
+export const resolveAnnotationOverlayTheme = (): BrowserAnnotationOverlayTheme => {
   const probe = createProbe();
-  if (!probe) return { ...FALLBACK, colorScheme };
+  if (!probe) return FALLBACK;
 
   try {
     const read = (token: string, fallback: string): string => probe.read(`var(${token})`) || fallback;
@@ -59,16 +58,13 @@ export const resolveAnnotationOverlayTheme = (colorScheme: 'light' | 'dark'): Br
     const saturation = probe.readVariable('--oc-glass-saturation') || '1.65';
 
     return {
-      colorScheme,
       glassSurface: opaqueGlass
-        ? probe.read(glassColor) || FALLBACK.surfaceElevated
+        ? probe.read(glassColor) || FALLBACK_OPAQUE_SURFACE
         : probe.read(`color-mix(in srgb, ${glassColor} ${glassOpacity}, transparent)`) || FALLBACK.glassSurface,
       glassFilter: opaqueGlass ? 'none' : `blur(${blur}) brightness(${brightness}) saturate(${saturation})`,
       primary: read('--primary', FALLBACK.primary),
       primarySoft: mix('--primary', 16, FALLBACK.primarySoft),
       primaryContrast: read('--primary-foreground', FALLBACK.primaryContrast),
-      surface: probe.read('var(--oc-text-backdrop, var(--surface-background))') || FALLBACK.surface,
-      surfaceElevated: read('--surface-elevated', FALLBACK.surfaceElevated),
       border: read('--border', FALLBACK.border),
       text: probe.read('var(--surface-elevated-foreground, var(--foreground))') || FALLBACK.text,
       mutedText: probe.read('color-mix(in oklab, var(--surface-elevated-foreground) 25%, var(--surface-muted-foreground))')
@@ -76,7 +72,7 @@ export const resolveAnnotationOverlayTheme = (colorScheme: 'light' | 'dark'): Br
       danger: read('--status-error', FALLBACK.danger),
     };
   } catch {
-    return { ...FALLBACK, colorScheme };
+    return FALLBACK;
   } finally {
     probe.dispose();
   }

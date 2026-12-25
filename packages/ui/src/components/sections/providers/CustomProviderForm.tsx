@@ -27,7 +27,6 @@ import { useUIStore } from '@/stores/useUIStore';
 import { ProviderLogoImageControl } from './ProviderLogoImageControl';
 import { cn } from '@/lib/utils';
 import {
-  CUSTOM_PROVIDER_PROTOCOLS,
   EMPTY_CLIENT_CERTIFICATE,
   createEmptyCustomProviderForm,
   createHeaderRow,
@@ -64,7 +63,6 @@ type CustomProviderFormProps = {
   directory?: string | null;
   existingProviderIDs: ReadonlySet<string>;
   catalogProviders: CatalogProviders;
-  disabledProviders?: readonly string[];
   busy?: boolean;
   mode?: 'create' | 'edit';
   initialValues?: CustomProviderFormState;
@@ -80,7 +78,6 @@ export const CustomProviderForm: React.FC<CustomProviderFormProps> = ({
   directory,
   existingProviderIDs,
   catalogProviders,
-  disabledProviders = [],
   busy = false,
   mode = 'create',
   initialValues,
@@ -114,7 +111,6 @@ export const CustomProviderForm: React.FC<CustomProviderFormProps> = ({
     new Set(initialValues ? [] : form.models.map((model) => model.row))
   ));
   const [certificateOpen, setCertificateOpen] = React.useState(() => hasClientCertificate(initialValues));
-  const seededEditProviderIdRef = React.useRef<string | null>(null);
   const logoProviderId = form.providerID.trim() || 'custom';
   const savedId = form.providerID.trim();
   const canOpenSaved = remote && directory && existingProviderIDs.has(savedId) && providerCreationAttempt(directory, savedId).pending();
@@ -131,23 +127,6 @@ export const CustomProviderForm: React.FC<CustomProviderFormProps> = ({
     setPickedLogoUrl(url);
     return () => URL.revokeObjectURL(url);
   }, [pickedLogoFile]);
-
-  React.useEffect(() => {
-    if (!initialValues) {
-      return;
-    }
-    if (isEdit && seededEditProviderIdRef.current === initialValues.providerID) {
-      return;
-    }
-    seededEditProviderIdRef.current = isEdit ? initialValues.providerID : null;
-    setForm(initialValues);
-    setErr({});
-    setModelErrors([]);
-    setHeaderErrors([]);
-    setExpandedRows(new Set());
-    setCertificateOpen(hasClientCertificate(initialValues));
-    setDiscoveredModels(null);
-  }, [initialValues, isEdit]);
 
   const inheritedCanonical = form.inheritedCanonical;
   const editedProviderID = form.providerID.trim();
@@ -275,7 +254,6 @@ export const CustomProviderForm: React.FC<CustomProviderFormProps> = ({
       form: { ...form, discovery: isEdit ? discovery : discovery ?? undefined, models: automaticPlaceholder ? [] : form.models },
       t,
       existingProviderIDs,
-      disabledProviders,
       editingProviderID: isEdit || (remote && directory && providerCreationAttempt(directory, form.providerID.trim()).pending()) ? form.providerID.trim() : undefined,
       allowExistingAuth: isEdit && allowExistingAuth,
     });
@@ -342,12 +320,7 @@ export const CustomProviderForm: React.FC<CustomProviderFormProps> = ({
         >
           <Select
             value={form.protocol}
-            onValueChange={(protocol) => {
-              if (!(protocol in CUSTOM_PROVIDER_PROTOCOLS)) {
-                return;
-              }
-              setForm((prev) => withPickedProtocol(prev, protocol));
-            }}
+            onValueChange={(protocol) => setForm((prev) => withPickedProtocol(prev, protocol))}
             disabled={busy}
           >
             <SelectTrigger aria-label={t('settings.providers.page.custom.field.protocol.label')} className="w-full">
@@ -631,7 +604,6 @@ export const CustomProviderForm: React.FC<CustomProviderFormProps> = ({
                 className={SETTINGS_ICON_BUTTON_CLASS}
                 disabled={form.headers.length <= 1}
                 onClick={() => {
-                  if (form.headers.length <= 1) return;
                   setForm((prev) => ({
                     ...prev,
                     headers: prev.headers.filter((_, rowIndex) => rowIndex !== index),

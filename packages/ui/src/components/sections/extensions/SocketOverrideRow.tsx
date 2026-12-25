@@ -6,6 +6,7 @@ import { SETTINGS_ICON_BUTTON_CLASS } from '@/components/sections/shared/Setting
 import { toast } from '@/components/ui';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { loadGuestCatalog } from '@/lib/guests/load-catalog';
 import { setGuestServiceSocketPath } from '@/lib/guests/service';
 import type { InstalledGuest } from '@/lib/guests/types';
 import { useI18n } from '@/lib/i18n';
@@ -15,8 +16,7 @@ export const SocketOverrideRow: React.FC<{
   guest: InstalledGuest;
   binding: PublicSocketBinding;
   busy: boolean;
-  onSaved: () => Promise<void>;
-}> = ({ guest, binding, busy, onSaved }) => {
+}> = ({ guest, binding, busy }) => {
   const { t } = useI18n();
   const [value, setValue] = React.useState(binding.override ?? binding.resolved ?? '');
   const [saving, setSaving] = React.useState(false);
@@ -39,7 +39,7 @@ export const SocketOverrideRow: React.FC<{
     }
     toast.success(t('settings.extensions.toast.socketSaved', { name: guest.name }));
     setEditing(false);
-    await onSaved();
+    await loadGuestCatalog();
   };
 
   const cancel = () => {

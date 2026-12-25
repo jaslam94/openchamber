@@ -26,10 +26,10 @@ const originalFontSize = useUIStore.getState().fontSize;
 const unavailable = (): never => { throw new Error('not used'); };
 const contextFor = (corners: number | undefined): ThemeContextValue => ({
   currentTheme: { ...getDefaultTheme(true), corners },
-  availableThemes: [], customThemeIds: [], customThemesLoading: false, isSystemPreference: false,
+  availableThemes: [], customThemeIds: [], customThemesLoading: false,
   themeMode: 'dark', lightThemeId: '', darkThemeId: '',
   setTheme: unavailable, reloadCustomThemes: unavailable, importTheme: unavailable, deleteImportedTheme: unavailable,
-  setSystemPreference: unavailable, setThemeMode: unavailable, setLightThemePreference: unavailable, setDarkThemePreference: unavailable,
+  setThemeMode: unavailable, setLightThemePreference: unavailable, setDarkThemePreference: unavailable,
 });
 
 let root: Root;

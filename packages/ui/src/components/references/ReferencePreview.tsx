@@ -48,7 +48,7 @@ import {
     labelColor,
     newerTrackerRead,
     REFERENCE_META_TEXT,
-    relativeTimeOf,
+    relativeLabel,
     type ReferencePickerItem,
     referenceNumberLabel,
 } from './referencePickerItems';
@@ -105,15 +105,6 @@ export const StatePill: React.FC<{
         {trailing}
     </span>
 );
-
-const useRelative = (now: number) => {
-    const { t } = useI18n();
-    return (iso: string | null | undefined) => {
-        const relative = relativeTimeOf(iso, now);
-        if (!relative) return null;
-        return relative.key === 'common.relative.justNow' ? t(relative.key) : t(relative.key, { count: relative.count });
-    };
-};
 
 const ChecksSummaryText: React.FC<{ checks: CISummary }> = ({ checks }) => {
     const { t } = useI18n();
@@ -378,7 +369,6 @@ const RepositoryPreview: React.FC<{
             value.references ?? [],
         ));
     }, [detail, t]);
-    const relative = useRelative(now);
     const descriptor = useSourceControlProvider(reference.provider);
     const look = repositoryStateLook(reference, pullStatus.status === 'ready' ? pullStatus.value : null);
     const labels = reference.labels.map((label) => ({ name: label.name, color: labelColor(label.color) }));
@@ -386,7 +376,7 @@ const RepositoryPreview: React.FC<{
     const showsAssignees = reference.kind === 'issue' && (detail.status === 'ready'
         ? assignees !== undefined && (Boolean(assigneesControl) || assignees.length > 0)
         : detail.status !== 'error' && Boolean(assigneesControl));
-    const updated = relative(reference.updatedAt);
+    const updated = relativeLabel(t, reference.updatedAt, now);
     const body = reference.body.trim() ? reference.body : '';
     const stack = reference.kind === 'pull' && detail.status === 'ready' ? detail.value.pull?.stack ?? null : null;
     const replyAllowed = canReplyToReference(reference, detail);
@@ -457,16 +447,13 @@ const RepositoryPreview: React.FC<{
             markSaving(key, false);
         }
     };
-    const onEditorKeyDown = (event: React.KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const onEditorKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
         event.stopPropagation();
         if (isIMECompositionEvent(event)) return;
         if (event.key === 'Escape') {
             event.preventDefault();
             cancelEditing();
-        } else if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
-            event.preventDefault();
-            void saveText();
-        } else if (event.key === 'Enter' && event.currentTarget instanceof HTMLInputElement) {
+        } else if (event.key === 'Enter') {
             event.preventDefault();
             void saveText();
         }
@@ -560,10 +547,7 @@ const RepositoryPreview: React.FC<{
                                 dir="auto"
                                 inputSize="compact"
                                 value={editing.title}
-                                onChange={(event) => {
-                                    if (!editing) return;
-                                    editDraft({ title: event.target.value, body: editing.body });
-                                }}
+                                onChange={(event) => editDraft({ title: event.target.value, body: editing.body })}
                                 onKeyDown={onEditorKeyDown}
                                 aria-label={t('sourceBoard.edit.title')}
                                 placeholder={t('sourceBoard.edit.title')}
@@ -678,15 +662,11 @@ const RepositoryPreview: React.FC<{
                     <>
                         <ReferenceMarkdownEditor
                             value={editing.body}
-                            onChange={(text) => {
-                                if (!editing) return;
-                                editDraft({ title: editing.title, body: text });
-                            }}
+                            onChange={(text) => editDraft({ title: editing.title, body: text })}
                             onSubmit={() => void saveText()}
                             onCancel={cancelEditing}
                             placeholder={t('sourceBoard.edit.body')}
                             disabled={saving}
-                            aria-label={t('sourceBoard.edit.body')}
                         />
                         {}
                         <div className="mt-2 hidden items-center gap-2 pointer-coarse:flex">
@@ -766,7 +746,6 @@ const TrackerPreview: React.FC<{
     const { t } = useI18n();
     const newestFirst = useReferencePreviewDisplayStore((state) => selectReferencePreviewDisplay(state).referencePreviewNewestFirst);
     const collapseDescription = useReferencePreviewDisplayStore((state) => selectReferencePreviewDisplay(state).referencePreviewCollapseDescription);
-    const relative = useRelative(now);
     const full = detail.status === 'ready' && detail.value.id === listed.id ? detail.value : null;
     const issue = newerTrackerRead(listed, full);
     const descriptor = useTrackerDescriptor(issue.provider);
@@ -776,7 +755,7 @@ const TrackerPreview: React.FC<{
         ? (issue.labels ?? full?.labels ?? listed.labels ?? []).map((label) => ({ name: label.name, color: labelColor(label.color) }))
         : [];
     const parent = capabilities.children ? issue.parent ?? full?.parent ?? listed.parent ?? null : null;
-    const updated = relative(issue.updatedAt);
+    const updated = relativeLabel(t, issue.updatedAt, now);
     const assignee = issue.assignee?.name;
     const comments = React.useMemo(
         () => mapDetail(detail, (value) => {
@@ -790,7 +769,7 @@ const TrackerPreview: React.FC<{
                 context: null,
                 location: null,
             }));
-            return newestFirst ? sortCommentsByTime(items, true) : items;
+            return newestFirst ? sortCommentsByTime(items) : items;
         }),
         [detail, newestFirst],
     );

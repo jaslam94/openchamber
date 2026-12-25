@@ -435,7 +435,6 @@ interface SettingsRadioOptionProps {
   description?: React.ReactNode;
   ariaLabel?: string;
   disabled?: boolean;
-  className?: string;
 }
 
 export const SettingsRadioOption: React.FC<SettingsRadioOptionProps> = ({
@@ -445,7 +444,6 @@ export const SettingsRadioOption: React.FC<SettingsRadioOptionProps> = ({
   description,
   ariaLabel,
   disabled = false,
-  className,
 }) => {
   const labelId = React.useId();
   const descriptionId = React.useId();
@@ -455,7 +453,6 @@ export const SettingsRadioOption: React.FC<SettingsRadioOptionProps> = ({
         'flex cursor-pointer gap-2 py-0.5',
         description != null ? 'items-start' : 'items-center',
         disabled && 'cursor-not-allowed opacity-60',
-        className,
       )}
       onClick={(event) => {
         if (!disabled && !selected && pressedRow(event)) onSelect();
@@ -488,16 +485,14 @@ export const SettingsRadioOption: React.FC<SettingsRadioOptionProps> = ({
 interface SettingsRadioGroupProps {
   'aria-label': string;
   children: React.ReactNode;
-  className?: string;
 }
 
 export const SettingsRadioGroup: React.FC<SettingsRadioGroupProps> = ({
   'aria-label': ariaLabel,
   children,
-  className,
 }) => {
   return (
-    <div role="radiogroup" aria-label={ariaLabel} className={cn(SETTINGS_OPTION_STACK_CLASS, className)}>
+    <div role="radiogroup" aria-label={ariaLabel} className={SETTINGS_OPTION_STACK_CLASS}>
       {children}
     </div>
   );

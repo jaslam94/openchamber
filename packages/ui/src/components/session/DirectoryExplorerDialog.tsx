@@ -198,7 +198,7 @@ export const DirectoryExplorerDialog: React.FC<DirectoryExplorerDialogProps> = (
   const loadGitIdentityProfiles = useGitIdentitiesStore((s) => s.loadProfiles);
   const loadGlobalGitIdentity = useGitIdentitiesStore((s) => s.loadGlobalIdentity);
   const loadDefaultGitIdentityId = useGitIdentitiesStore((s) => s.loadDefaultGitIdentityId);
-  const { canRequestAccess, requestAccess, startAccessing } = useFileSystemAccess();
+  const { canRequestAccess, requestAccess } = useFileSystemAccess();
   const { isMobile } = useDeviceInfo();
   const inputRef = React.useRef<HTMLInputElement>(null);
   const rowRefs = React.useRef(new Map<string, HTMLDivElement>());
@@ -571,7 +571,6 @@ export const DirectoryExplorerDialog: React.FC<DirectoryExplorerDialogProps> = (
       ? []
       : selectedPaths.filter((path) => Boolean(normalizeDirectoryPath(path)) && !addedProjectOf(path));
     if (selectionToAdd.length === 0 && (!target || addedProjectOf(target))) return;
-    let selectedTarget = target;
     let setupRequired = false;
 
     setIsAddingProject(true);
@@ -584,10 +583,6 @@ export const DirectoryExplorerDialog: React.FC<DirectoryExplorerDialogProps> = (
       const shouldCreateSelection = !isCloneMode && shouldCreateTarget && normalizeDirectoryPath(target) === normalizeDirectoryPath(targetPath);
       if (isCloneMode) {
         const remoteUrl = cloneRemoteUrl.trim();
-        if (!remoteUrl) {
-          toast.error(t('directoryExplorerDialog.toast.cloneUrlRequired'));
-          return;
-        }
         const selection = cloneSelection;
         if (!selection) return;
         const recovery = cloneRecovery.start();
@@ -607,7 +602,6 @@ export const DirectoryExplorerDialog: React.FC<DirectoryExplorerDialogProps> = (
         }).finally(recovery.finish);
         if (result.status === 'cancelled') return;
         setupRequired = result.status === 'setup-required';
-        selectedTarget = target;
       } else if (selectionToAdd.length > 0) {
         const added = await addProjects(selectionToAdd);
         if (added.length === 0) {
@@ -624,7 +618,7 @@ export const DirectoryExplorerDialog: React.FC<DirectoryExplorerDialogProps> = (
         await opencodeClient.createDirectory(target, { asProject: true });
       }
       if (capturedRuntime !== getRuntimeKey()) return;
-      const project = await addProject(selectedTarget);
+      const project = await addProject(target);
       if (!project) {
         toast.error(t('directoryExplorerDialog.toast.failedToAddProject'), {
           description: t('directoryExplorerDialog.toast.selectValidDirectoryPath'),
@@ -632,7 +626,7 @@ export const DirectoryExplorerDialog: React.FC<DirectoryExplorerDialogProps> = (
         return;
       }
       if (!isCloneMode && identityChosen && selectedGitIdentity && existingRepository
-        && existingRepository.directory === selectedTarget) {
+        && existingRepository.directory === target) {
         const outcome = await applyIdentityToRepository({
           directory: project.path,
           remoteName: existingRepository.primaryRemote?.name ?? null,
@@ -693,14 +687,6 @@ export const DirectoryExplorerDialog: React.FC<DirectoryExplorerDialogProps> = (
         return;
       }
 
-      const accessResult = await startAccessing(result.path);
-      if (!accessResult.success) {
-        toast.error(t('directoryExplorerDialog.toast.failedToOpenDirectory'), {
-          description: accessResult.error || t('directoryExplorerDialog.toast.desktopCouldNotGrantAccess'),
-        });
-        return;
-      }
-
       await finalizeSelection(result.path);
     } catch (error) {
       toast.error(t('directoryExplorerDialog.toast.failedToSelectDirectory'), {
@@ -709,7 +695,7 @@ export const DirectoryExplorerDialog: React.FC<DirectoryExplorerDialogProps> = (
     } finally {
       setIsOpeningFinder(false);
     }
-  }, [canRequestAccess, finalizeSelection, isOpeningFinder, requestAccess, startAccessing, t, targetPath]);
+  }, [canRequestAccess, finalizeSelection, isOpeningFinder, requestAccess, t, targetPath]);
 
   const handleKeyDown = React.useCallback((event: React.KeyboardEvent<HTMLInputElement>) => {
     const moveHighlight = (key: 'ArrowDown' | 'ArrowUp') => {

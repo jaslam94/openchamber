@@ -30,7 +30,7 @@ export const beginServerEventBatch = (): DirectoryEventBatch => {
   return createDirectoryEventBatch()
 }
 
-export const createDirectoryEventBatch = (): DirectoryEventBatch => ({
+const createDirectoryEventBatch = (): DirectoryEventBatch => ({
   states: new Map(),
   clonedFields: new Map(),
   changedStores: new Set(),

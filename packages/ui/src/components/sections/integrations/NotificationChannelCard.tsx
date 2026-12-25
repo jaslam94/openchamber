@@ -40,7 +40,7 @@ type NotificationChannelCardProps = {
 export const NotificationChannelCard: React.FC<NotificationChannelCardProps> = ({ channel, guest, onChanged }) => {
   const { t } = useI18n();
   const iconSrc = React.useMemo(
-    () => (guest ? guestPackageIconSrc(guest.id, guest.icon, getRuntimeUrlResolver().authenticatedAsset) ?? undefined : undefined),
+    () => (guest ? guestPackageIconSrc(guest.id, guest.icon, getRuntimeUrlResolver().authenticatedAsset) : undefined),
     [guest],
   );
   const [open, setOpen] = React.useState(false);
@@ -70,7 +70,7 @@ export const NotificationChannelCard: React.FC<NotificationChannelCardProps> = (
   const needsAttention = Boolean(account && account.account.status === 'invalid');
   const needsUsername = tokenFormat.username;
   const accountName = account ? (account.account.name || account.account.login || account.account.id) : '';
-  const tokenOrigin = instances.kind === 'fixed' ? instances.origin : (account?.instance ?? typedOrigin(instance));
+  const tokenOrigin = instances.kind === 'fixed' ? instances.origin : typedOrigin(instance);
   const createTokenUrl = tokenFormat.createPath && tokenOrigin ? `${tokenOrigin}${tokenFormat.createPath}` : null;
 
   const statusLabel = needsAttention

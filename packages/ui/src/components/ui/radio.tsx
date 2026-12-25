@@ -10,7 +10,6 @@ interface RadioProps {
   ariaLabelledBy?: string;
   ariaDescribedBy?: string;
   className?: string;
-  iconClassName?: string;
   deselectable?: boolean;
 }
 
@@ -22,7 +21,6 @@ export const Radio = React.memo<RadioProps>(function Radio({
   ariaLabelledBy,
   ariaDescribedBy,
   className,
-  iconClassName,
   deselectable = false,
 }) {
   const fires = !disabled && (deselectable || !checked);
@@ -73,7 +71,6 @@ export const Radio = React.memo<RadioProps>(function Radio({
         className={cn(
           'oc-control-knob block size-1.5 rounded-full bg-[var(--oc-control-ink)]',
           !checked && 'opacity-0',
-          iconClassName,
         )}
       />
     </button>
