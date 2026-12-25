@@ -4,7 +4,7 @@ import { isVSCodeRuntime } from '@/lib/desktop';
 import { resolveSyntaxTokens } from './syntax';
 import { withOpacity } from './color';
 import { getReadableThemeColors } from './readableColors';
-import { translucentWindowCSS } from './transparency';
+import { chromeSurface, glassSurface, translucentWindowCSS } from './transparency';
 
 const hexToRgb = (value: string | undefined | null): string | null => {
   if (!value) {
@@ -45,6 +45,7 @@ export class CSSVariableGenerator {
 
     cssVars.push(...this.generatePrimaryColors(theme.colors.primary));
     cssVars.push(...this.generateSurfaceColors(theme.colors.surface));
+    cssVars.push(`  --oc-glass-surface: ${glassSurface(theme)};`, `  --oc-chrome-fill: ${chromeSurface(theme)};`);
     cssVars.push(...this.generateInteractiveColors(theme.colors.interactive));
     cssVars.push(...this.generateStatusColors(theme.colors.status));
     cssVars.push(...this.generatePullRequestColors(theme));
@@ -93,7 +94,7 @@ export class CSSVariableGenerator {
     vars.push(`  --destructive: ${theme.colors.status.error} !important;`);
     vars.push(`  --destructive-foreground: ${theme.colors.status.errorForeground} !important;`);
 
-    vars.push(`  --ring: ${theme.colors.interactive.focusRing} !important;`);
+    vars.push('  --ring: var(--oc-focus-ring) !important;');
 
 const sidebarBaseRgb = hexToRgb(theme.colors.surface.muted);
     const sidebarAccentRgb = hexToRgb(theme.colors.surface.subtle);
@@ -117,7 +118,7 @@ const sidebarBaseRgb = hexToRgb(theme.colors.surface.muted);
     if (sidebarBorderRgb) {
       vars.push(`  --sidebar-border-rgb: ${sidebarBorderRgb} !important;`);
     }
-    vars.push(`  --sidebar-ring: ${theme.colors.interactive.focusRing} !important;`);
+    vars.push('  --sidebar-ring: var(--oc-focus-ring) !important;');
 
     const isDark = theme.metadata.variant === 'dark';
     const strongAlpha = isDark ? 0.15 : 0.5;
@@ -324,7 +325,7 @@ const sidebarBaseRgb = hexToRgb(theme.colors.surface.muted);
     vars.push(`  --tools-border: ${tools?.border || this.opacity(theme.colors.interactive.border, 0.3)};`);
     vars.push(`  --tools-icon: ${tools?.icon || theme.colors.surface.mutedForeground};`);
     vars.push(`  --tools-title: ${tools?.title || theme.colors.surface.foreground};`);
-    vars.push(`  --tools-description: ${tools?.description || this.opacity(theme.colors.surface.mutedForeground, 0.6)};`);
+    vars.push(`  --tools-description: ${tools?.description || theme.colors.surface.mutedForeground};`);
 
     if (tools?.edit) {
       vars.push(`  --tools-edit-added-bg: ${tools.edit.addedBackground || theme.colors.status.successBackground};`);

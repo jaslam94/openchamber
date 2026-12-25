@@ -4,7 +4,7 @@ import React from 'react';
 import { dispatchPageWaiting } from '@/components/chat/lib/scroll/timelineScrollIntent';
 import { Icon } from '@/components/icon/Icon';
 import { toast } from '@/components/ui';
-import { Button } from '@/components/ui/button';
+import { Button, ButtonFeedback } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useI18n } from '@/lib/i18n';
@@ -50,7 +50,7 @@ function SecretInput({ value, onChange, placeholder, ariaLabel, disabled, enterK
                 type="button"
                 variant="ghost"
                 size="icon"
-                className="absolute inset-e-1 top-1/2 size-7 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                className="absolute inset-e-1 top-1/2 size-7 -translate-y-1/2"
                 aria-label={t(revealed ? 'chat.secretRequest.hideSecret' : 'chat.secretRequest.showSecret')}
                 aria-pressed={revealed}
                 title={t(revealed ? 'chat.secretRequest.hideSecret' : 'chat.secretRequest.showSecret')}
@@ -149,14 +149,15 @@ export function SecretRequestCard({ part, request }: { part: ToolPart; request: 
     const directory = useSessionDirectory(part.sessionID);
     const machine = useMachineNameOf(directory ?? '');
     const [value, setValue] = React.useState('');
-    const [busy, setBusy] = React.useState(false);
+    const [pending, setPending] = React.useState<string | null>(null);
+    const busy = pending !== null;
     const [sent, setSent] = React.useState(false);
     const listed = useIsCallWaiting(part.sessionID, part.callID);
     const { read, refresh } = useSecretCardRead(part, directory, { enabled: machine !== null && !sent, listed, untilCard: false });
 
     const send = React.useCallback(async (answer: { value: string } | { declined: true }) => {
         if (isChatActionUnavailable()) return;
-        setBusy(true);
+        setPending('declined' in answer ? 'decline' : 'send');
         try {
             await answerSecretRequest({ sessionId: part.sessionID, callId: part.callID, ...answer }, directory);
             setValue('');
@@ -166,7 +167,7 @@ export function SecretRequestCard({ part, request }: { part: ToolPart; request: 
             toast.error(t('chat.secretRequest.saveFailed'), { description: message });
             if (machine) await refresh();
         } finally {
-            setBusy(false);
+            setPending(null);
         }
     }, [directory, machine, part.callID, part.sessionID, refresh, t]);
 
@@ -194,13 +195,13 @@ export function SecretRequestCard({ part, request }: { part: ToolPart; request: 
                     ariaLabel={t('chat.secretRequest.inputLabel')}
                     disabled={busy}
                 />
-                <Button type="submit" disabled={busy || offline || !value.trim()}>{t('chat.secretRequest.save')}</Button>
+                <Button type="submit" disabled={busy || offline || !value.trim()} aria-busy={pending === 'send'}><ButtonFeedback state={pending === 'send' ? 'pending' : null}>{t('chat.secretRequest.save')}</ButtonFeedback></Button>
             </form>
             <div className="mt-2 flex items-center gap-1.5 typography-meta text-muted-foreground">
                 <Icon name="shield-check" className="size-3.5 shrink-0" />
                 <span className="min-w-0 flex-1">{machine ? t('chat.secretRequest.privacyOnMachine', { machine }) : t('chat.secretRequest.privacy')}</span>
-                <Button type="button" variant="ghost" size="sm" disabled={busy || offline} onClick={() => void send({ declined: true })}>
-                    {t('chat.secretRequest.decline')}
+                <Button type="button" variant="ghost" size="sm" disabled={busy || offline} aria-busy={pending === 'decline'} onClick={() => void send({ declined: true })}>
+                    <ButtonFeedback state={pending === 'decline' ? 'pending' : null}>{t('chat.secretRequest.decline')}</ButtonFeedback>
                 </Button>
             </div>
             {offline ? <p className="typography-meta text-muted-foreground">{t('connection.unavailable.reconnectToSubmit')}</p> : null}
@@ -227,7 +228,8 @@ export function SecretRunCard({ part, run }: { part: ToolPart; run: RequestedSec
     const directory = useSessionDirectory(part.sessionID);
     const [values, setValues] = React.useState<Record<string, string>>({});
     const [keep, setKeep] = React.useState<Record<string, SecretKeep>>({});
-    const [busy, setBusy] = React.useState(false);
+    const [pending, setPending] = React.useState<string | null>(null);
+    const busy = pending !== null;
     const [sent, setSent] = React.useState<SentRun | null>(null);
     const waiting = useIsCallWaiting(part.sessionID, part.callID) && sent === null;
     const machine = useMachineNameOf(directory ?? '');
@@ -248,7 +250,7 @@ export function SecretRunCard({ part, run }: { part: ToolPart; run: RequestedSec
 
     const forget = React.useCallback(async (env: string) => {
         if (isChatActionUnavailable()) return;
-        setBusy(true);
+        setPending(env);
         try {
             await applyCard(forgetSavedSecret({ sessionId: part.sessionID, callId: part.callID, env }, directory));
         } catch (error) {
@@ -256,13 +258,13 @@ export function SecretRunCard({ part, run }: { part: ToolPart; run: RequestedSec
             toast.error(t('chat.secretRun.forgetFailed'), { description: message });
             await refresh();
         } finally {
-            setBusy(false);
+            setPending(null);
         }
     }, [applyCard, directory, part.callID, part.sessionID, refresh, t]);
 
     const send = React.useCallback(async (answer: { values: Record<string, string>; remember: string[]; save: string[]; saveGlobally: string[]; saved: string[] } | { declined: true }, outcome: SentRun) => {
         if (isChatActionUnavailable()) return;
-        setBusy(true);
+        setPending('declined' in answer ? 'decline' : 'send');
         try {
             await answerSecretRequest({ sessionId: part.sessionID, callId: part.callID, ...answer }, directory);
             setValues({});
@@ -272,7 +274,7 @@ export function SecretRunCard({ part, run }: { part: ToolPart; run: RequestedSec
             toast.error(t('chat.secretRun.sendFailed'), { description: message });
             await refresh();
         } finally {
-            setBusy(false);
+            setPending(null);
         }
     }, [directory, part.callID, part.sessionID, refresh, t]);
 
@@ -321,8 +323,8 @@ export function SecretRunCard({ part, run }: { part: ToolPart; run: RequestedSec
                                 <div className="flex items-center gap-1.5 typography-meta text-muted-foreground">
                                     <Icon name="lock" className="size-3.5 shrink-0" />
                                     <span className="min-w-0 flex-1">{t(card?.savedGlobally.includes(field.env) ? 'chat.secretRun.savedGlobally' : 'chat.secretRun.savedForProject')}</span>
-                                    <Button type="button" variant="ghost" size="sm" disabled={busy || offline} onClick={() => void forget(field.env)}>
-                                        {t('chat.secretRun.forgetSaved')}
+                                    <Button type="button" variant="ghost" size="sm" disabled={busy || offline} aria-busy={pending === field.env} onClick={() => void forget(field.env)}>
+                                        <ButtonFeedback state={pending === field.env ? 'pending' : null}>{t('chat.secretRun.forgetSaved')}</ButtonFeedback>
                                     </Button>
                                 </div>
                             ) : (
@@ -374,10 +376,10 @@ export function SecretRunCard({ part, run }: { part: ToolPart; run: RequestedSec
                         </>
                     )}
                     {offline ? <span className="typography-meta text-muted-foreground">{t('connection.unavailable.reconnectToSubmit')}</span> : null}
-                    <Button type="button" variant="ghost" size="sm" disabled={busy || offline} onClick={() => void send({ declined: true }, 'declined')}>
-                        {t('chat.secretRequest.decline')}
+                    <Button type="button" variant="ghost" size="sm" disabled={busy || offline} aria-busy={pending === 'decline'} onClick={() => void send({ declined: true }, 'declined')}>
+                        <ButtonFeedback state={pending === 'decline' ? 'pending' : null}>{t('chat.secretRequest.decline')}</ButtonFeedback>
                     </Button>
-                    <Button type="button" size="sm" disabled={busy || offline || !complete} onClick={() => submit()}>{t('chat.secretRun.submit')}</Button>
+                    <Button type="button" size="sm" disabled={busy || offline || !complete} aria-busy={pending === 'send'} onClick={() => submit()}><ButtonFeedback state={pending === 'send' ? 'pending' : null}>{t('chat.secretRun.submit')}</ButtonFeedback></Button>
                 </div>
             </div>
         </div>
@@ -388,7 +390,8 @@ export function SecretForgetCard({ part }: { part: ToolPart }) {
     const { t } = useI18n();
     const offline = useChatActionUnavailable();
     const directory = useSessionDirectory(part.sessionID);
-    const [busy, setBusy] = React.useState(false);
+    const [pending, setPending] = React.useState<string | null>(null);
+    const busy = pending !== null;
     const [sent, setSent] = React.useState(false);
     const waiting = useIsCallWaiting(part.sessionID, part.callID) && !sent;
     const machine = useMachineNameOf(directory ?? '');
@@ -398,7 +401,7 @@ export function SecretForgetCard({ part }: { part: ToolPart }) {
 
     const send = React.useCallback(async (answer: { values: Record<string, string>; remember: string[]; save: string[]; saveGlobally: string[]; saved: string[] } | { declined: true }) => {
         if (isChatActionUnavailable()) return;
-        setBusy(true);
+        setPending('declined' in answer ? 'decline' : 'send');
         try {
             await answerSecretRequest({ sessionId: part.sessionID, callId: part.callID, ...answer }, directory);
             setSent(true);
@@ -407,7 +410,7 @@ export function SecretForgetCard({ part }: { part: ToolPart }) {
             toast.error(t('chat.secretForget.failed'), { description: message });
             await refresh();
         } finally {
-            setBusy(false);
+            setPending(null);
         }
     }, [directory, part.callID, part.sessionID, refresh, t]);
 
@@ -434,11 +437,11 @@ export function SecretForgetCard({ part }: { part: ToolPart }) {
             </ul>
             <div className="mt-3 flex items-center justify-end gap-1.5">
                 {offline ? <span className="typography-meta text-muted-foreground">{t('connection.unavailable.reconnectToSubmit')}</span> : null}
-                <Button type="button" variant="ghost" size="sm" disabled={busy || offline} onClick={() => void send({ declined: true })}>
-                    {t('chat.secretForget.keep')}
+                <Button type="button" variant="ghost" size="sm" disabled={busy || offline} aria-busy={pending === 'decline'} onClick={() => void send({ declined: true })}>
+                    <ButtonFeedback state={pending === 'decline' ? 'pending' : null}>{t('chat.secretForget.keep')}</ButtonFeedback>
                 </Button>
-                <Button type="button" variant="destructive" size="sm" disabled={busy || offline} onClick={() => void send({ values: {}, remember: [], save: [], saveGlobally: [], saved: card.saved })}>
-                    {t('chat.secretForget.confirm')}
+                <Button type="button" variant="destructive-confirm" size="sm" disabled={busy || offline} aria-busy={pending === 'send'} onClick={() => void send({ values: {}, remember: [], save: [], saveGlobally: [], saved: card.saved })}>
+                    <ButtonFeedback state={pending === 'send' ? 'pending' : null}>{t('chat.secretForget.confirm')}</ButtonFeedback>
                 </Button>
             </div>
         </div>

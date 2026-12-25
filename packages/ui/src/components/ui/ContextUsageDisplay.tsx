@@ -128,7 +128,7 @@ export const ContextUsageDisplay: React.FC<ContextUsageDisplayProps> = ({
                 />
               ) : null}
             </svg>
-            <span className="text-foreground">{percentLabel}</span>
+            <span className={isInteractive ? undefined : 'text-foreground'}>{percentLabel}</span>
           </>
         ) : (
           <>
@@ -146,9 +146,8 @@ export const ContextUsageDisplay: React.FC<ContextUsageDisplayProps> = ({
     size === 'compact' ? 'typography-micro' : 'typography-meta',
     isInteractive
       ? cn(
-        'rounded-md px-2 py-1.5 text-foreground transition-colors',
-        'hover:bg-interactive-hover',
-        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+        'rounded-md px-2 py-1.5 text-muted-foreground transition-colors hover:text-foreground',
+        pressed && 'text-foreground',
       )
       : 'text-muted-foreground',
     className,

@@ -1,6 +1,6 @@
 import * as React from 'react';
 
-import { Button } from '@/components/ui/button';
+import { Button, ButtonFeedback } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
   getDesktopLanAddress,
@@ -206,10 +206,10 @@ export const DesktopNetworkSettings: React.FC = () => {
           <Button
             type="button"
             variant="ghost"
-            size="xs"
+            size="sm"
             onClick={handleRemovePassword}
             disabled={isLoading || isSaving}
-            className="shrink-0 !font-normal"
+            className="shrink-0"
           >
             {t('settings.openchamber.desktopPassword.actions.removePassword')}
           </Button>
@@ -218,6 +218,7 @@ export const DesktopNetworkSettings: React.FC = () => {
 
       <SettingsCheckboxRow
         settingsItem="sessions.desktop-lan-access"
+        control="checkbox"
         checked={draftValue && !lanBlockedByEnterprise}
         onChange={setDraftValue}
         disabled={isLoading || isSaving || lanBlockedByEnterprise}
@@ -255,12 +256,11 @@ export const DesktopNetworkSettings: React.FC = () => {
 
       <Button
         type="button"
-        size="xs"
         onClick={handleSaveAndRestart}
         disabled={saveDisabled}
-        className="!font-normal"
+        aria-busy={isSaving}
       >
-        {isSaving ? t('settings.common.actions.saving') : t('settings.openchamber.desktopNetwork.actions.saveAndRestart')}
+        <ButtonFeedback state={isSaving ? 'pending' : null}>{t('settings.openchamber.desktopNetwork.actions.saveAndRestart')}</ButtonFeedback>
       </Button>
     </SettingsSection>
   );

@@ -236,14 +236,14 @@ export const UsagePage: React.FC = () => {
       )}
 
       {selectedProviderError && (
-        <div className="mb-8 rounded-lg bg-[var(--status-error-background)] px-4 py-3">
+        <div className="mb-8 rounded-lg bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] px-4 py-3">
           <p className="typography-ui-label font-medium text-[var(--status-error)]">{t('settings.usage.page.state.refreshFailedTitle')}</p>
           <p dir="auto" className="typography-meta text-[var(--status-error)]/80 mt-1">{selectedProviderError}</p>
         </div>
       )}
 
       {selectedResult && !selectedResult.configured && !hasCredentialsForm && (
-        <div className="mb-8 rounded-lg bg-[var(--status-warning-background)] px-4 py-3">
+        <div className="mb-8 rounded-lg bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] px-4 py-3">
           {machine ? (
             <>
               <p className="typography-ui-label font-medium text-[var(--status-warning)]">
@@ -263,7 +263,7 @@ export const UsagePage: React.FC = () => {
         <QuotaCredentials providerId={credentialProviderId} providerName={providerName} />
       )}
       {credentialProviderId && machine && selectedResult && !selectedResult.configured && (
-        <div className="mb-8 rounded-lg bg-[var(--status-warning-background)] px-4 py-3">
+        <div className="mb-8 rounded-lg bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] px-4 py-3">
           <p className="typography-ui-label font-medium text-[var(--status-warning)]">{t('settings.usage.page.state.providerNotConfiguredTitle')}</p>
           <p dir="auto" className="typography-meta text-[var(--status-warning)] mt-1">{t('settings.usage.page.state.setUpOnMachine', { machine: machineName ?? machine })}</p>
         </div>
@@ -301,18 +301,14 @@ export const UsagePage: React.FC = () => {
                   open={!isCollapsed}
                   onOpenChange={() => toggleFamilyCollapsed(family.id)}
                 >
-                  <CollapsibleTrigger className="flex w-full items-center justify-between py-0.5 group">
+                  <CollapsibleTrigger className="oc-control-focus focus-visible:ring-0 hover:bg-transparent flex w-full items-center justify-between py-0.5 group">
                     <div className="flex items-center gap-1.5 text-start">
                       <span className="typography-ui-label font-normal text-foreground">{family.labelKey ? t(family.labelKey) : family.label}</span>
                       <span className="typography-micro text-muted-foreground">
                         ({familyModels.length})
                       </span>
                     </div>
-                    {isCollapsed ? (
-                      <Icon name="arrow-right-s" className="h-4 w-4 text-muted-foreground group-hover:text-foreground transition-colors" />
-                    ) : (
-                      <Icon name="arrow-down-s" className="h-4 w-4 text-muted-foreground group-hover:text-foreground transition-colors" />
-                    )}
+                    <Icon name="arrow-down-s" className={cn('size-4 text-muted-foreground transition-[color,transform] duration-150 group-hover:text-foreground motion-reduce:transition-none', isCollapsed && '-rotate-90 rtl:rotate-90')} />
                   </CollapsibleTrigger>
                   <CollapsibleContent>
                     <div className="divide-y divide-[var(--surface-subtle)] mt-1">
@@ -355,18 +351,14 @@ export const UsagePage: React.FC = () => {
                   open={!isCollapsed}
                   onOpenChange={() => toggleFamilyCollapsed('other')}
                 >
-                  <CollapsibleTrigger className="flex w-full items-center justify-between py-0.5 group">
+                  <CollapsibleTrigger className="oc-control-focus focus-visible:ring-0 hover:bg-transparent flex w-full items-center justify-between py-0.5 group">
                     <div className="flex items-center gap-1.5 text-start">
                       <span className="typography-ui-label font-normal text-foreground">{t('settings.usage.page.section.otherModels')}</span>
                       <span className="typography-micro text-muted-foreground">
                         ({otherModels.length})
                       </span>
                     </div>
-                    {isCollapsed ? (
-                      <Icon name="arrow-right-s" className="h-4 w-4 text-muted-foreground group-hover:text-foreground transition-colors" />
-                    ) : (
-                      <Icon name="arrow-down-s" className="h-4 w-4 text-muted-foreground group-hover:text-foreground transition-colors" />
-                    )}
+                    <Icon name="arrow-down-s" className={cn('size-4 text-muted-foreground transition-[color,transform] duration-150 group-hover:text-foreground motion-reduce:transition-none', isCollapsed && '-rotate-90 rtl:rotate-90')} />
                   </CollapsibleTrigger>
                   <CollapsibleContent>
                     <div className="divide-y divide-[var(--surface-subtle)] mt-1">

@@ -471,6 +471,20 @@ describe("NumberInput rapid-click stepper", () => {
     expect(markup).toContain('aria-label="Increase value"');
   });
 
+  test("an invalid value marks the visible field, not only the inner input", () => {
+    const render = (invalid: boolean | "false" | "true") => renderToStaticMarkup(
+      React.createElement(I18nProvider, null, React.createElement(NumberInput, {
+        value: 1,
+        onValueChange: () => {},
+        "aria-invalid": invalid,
+      })),
+    );
+    expect(render(true)).toContain("data-invalid");
+    expect(render("true")).toContain("data-invalid");
+    expect(render("false")).not.toContain("data-invalid");
+    expect(render(false)).not.toContain("data-invalid");
+  });
+
   test("rapid `-` then `+` settles to the start value (post-fix contract)", () => {
     withHandle({ initialValue: 100, min: 0, max: 200, step: 5 }, (handle) => {
       handle.clickDecrease();

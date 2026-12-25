@@ -1,5 +1,5 @@
 import React from 'react';
-import { Button } from '@/components/ui/button';
+import { BusyButton } from '@/components/sections/BusyButton';
 import { Input } from '@/components/ui/input';
 import { SettingsPageLayout } from '@/components/sections/shared/SettingsPageLayout';
 import {
@@ -101,6 +101,7 @@ const GeminiKeyField: React.FC = () => {
     }
   };
 
+  const saveRef = React.useRef<HTMLButtonElement>(null);
   const save = () => {
     const key = input.trim();
     if (!key) return;
@@ -119,19 +120,19 @@ const GeminiKeyField: React.FC = () => {
             autoComplete="off"
             value={input}
             onChange={(event) => setInput(event.target.value)}
-            onKeyDown={(event) => { if (event.key === 'Enter') save(); }}
+            onKeyDown={(event) => { if (event.key === 'Enter') saveRef.current?.click(); }}
             placeholder={keyPresent ? t('settings.routing.token.replacePlaceholder') : t('settings.routing.token.placeholder')}
             aria-label={t('settings.classification.gemini.key.label')}
-            className="h-8 rounded-md px-3 min-w-0 flex-1"
+            className="min-w-0 flex-1"
             disabled={busy}
           />
-          <Button size="sm" variant="outline" onClick={save} disabled={busy || input.trim().length === 0}>
+          <BusyButton ref={saveRef} size="sm" variant="outline" onClick={save} busy={busy} disabled={input.trim().length === 0}>
             {t('settings.routing.token.save')}
-          </Button>
+          </BusyButton>
           {keyPresent ? (
-            <Button size="sm" variant="ghost" onClick={() => void run(clearGeminiKey)} disabled={busy}>
+            <BusyButton size="sm" variant="ghost" onClick={() => void run(clearGeminiKey)} busy={busy}>
               {t('settings.routing.token.remove')}
-            </Button>
+            </BusyButton>
           ) : null}
         </div>
       </SettingsFieldRow>
@@ -179,6 +180,7 @@ export const ClassificationProvidersPage: React.FC<ClassificationProvidersPagePr
     }
   };
 
+  const saveTokenRef = React.useRef<HTMLButtonElement>(null);
   const handleSaveToken = async () => {
     const token = tokenInput.trim();
     if (!token) return;
@@ -359,19 +361,19 @@ export const ClassificationProvidersPage: React.FC<ClassificationProvidersPagePr
                     autoComplete="off"
                     value={tokenInput}
                     onChange={(event) => setTokenInput(event.target.value)}
-                    onKeyDown={(event) => { if (event.key === 'Enter') void handleSaveToken(); }}
+                    onKeyDown={(event) => { if (event.key === 'Enter') saveTokenRef.current?.click(); }}
                     placeholder={tokenPresent ? t('settings.routing.token.replacePlaceholder') : t('settings.routing.token.placeholder')}
                     aria-label={t('settings.routing.token.label')}
-                    className="h-8 rounded-md px-3 min-w-0 flex-1"
+                    className="min-w-0 flex-1"
                     disabled={tokenBusy}
                   />
-                  <Button size="sm" variant="outline" onClick={() => void handleSaveToken()} disabled={tokenBusy || tokenInput.trim().length === 0}>
+                  <BusyButton ref={saveTokenRef} size="sm" variant="outline" onClick={() => void handleSaveToken()} busy={tokenBusy} disabled={tokenInput.trim().length === 0}>
                     {t('settings.routing.token.save')}
-                  </Button>
+                  </BusyButton>
                   {tokenPresent ? (
-                    <Button size="sm" variant="ghost" onClick={() => void handleClearToken()} disabled={tokenBusy}>
+                    <BusyButton size="sm" variant="ghost" onClick={() => void handleClearToken()} busy={tokenBusy}>
                       {t('settings.routing.token.remove')}
-                    </Button>
+                    </BusyButton>
                   ) : null}
                 </div>
               </SettingsFieldRow>

@@ -7,7 +7,6 @@ const theme: BrowserAnnotationOverlayTheme = {
   colorScheme: 'dark',
   primary: 'rgb(1, 2, 3)',
   primarySoft: 'rgba(1, 2, 3, 0.16)',
-  primaryFaint: 'rgba(1, 2, 3, 0.1)',
   primaryContrast: 'rgb(255, 255, 255)',
   surface: 'rgb(10, 10, 10)',
   surfaceElevated: 'rgb(20, 20, 20)',

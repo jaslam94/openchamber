@@ -1,7 +1,7 @@
 import React from 'react';
 import { captureDraftGuard } from '@/lib/settings/draft-guard';
 import { modelVariantNames } from '@/lib/modelVariants';
-import { Button } from '@/components/ui/button';
+import { Button, ButtonFeedback } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { NumberInput } from '@/components/ui/number-input';
 import { Textarea } from '@/components/ui/textarea';
@@ -465,7 +465,8 @@ export const AgentsPage: React.FC = () => {
                 value={draftName}
                 onChange={(e) => setDraftName(e.target.value)}
                 placeholder={t('settings.agents.page.field.agentNamePlaceholder')}
-                className="h-7 w-40 px-2"
+                className="w-40 px-2"
+                inputSize="compact"
               />
             </div>
             <Select value={draftScope} onValueChange={(v) => setDraftScope(v as AgentScope)}>
@@ -594,7 +595,7 @@ export const AgentsPage: React.FC = () => {
               requestSave();
             }}
             placeholder={t('settings.agents.page.field.variantPlaceholder')}
-            className="h-8 w-40 rounded-md px-3"
+            className="w-40"
           />
           {variant && (
             <Button
@@ -774,17 +775,14 @@ export const AgentsPage: React.FC = () => {
           <Button
             onClick={() => void handleCreate()}
             disabled={isCreating || !draftName.trim()}
-            size="xs"
-            className="!font-normal"
+            aria-busy={isCreating}
           >
-            {isCreating ? t('settings.common.actions.saving') : t('settings.common.actions.create')}
+            <ButtonFeedback state={isCreating ? 'pending' : null}>{t('settings.common.actions.create')}</ButtonFeedback>
           </Button>
           <Button
             variant="ghost"
             onClick={handleCancelCreate}
             disabled={isCreating}
-            size="xs"
-            className="!font-normal"
           >
             {t('settings.common.actions.cancel')}
           </Button>

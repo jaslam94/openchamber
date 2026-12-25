@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { Button } from '@/components/ui/button';
+import { Button, ButtonFeedback } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -154,7 +154,7 @@ export const WorkflowRunDialog: React.FC<{ request: WorkflowRunRequest | null; o
         {error ? <p className="typography-meta" style={{ color: 'var(--status-error)' }} dir="auto">{error}</p> : null}
         <DialogFooter>
           <Button size="sm" variant="outline" disabled={busy} onClick={onClose}>{t('dialog.common.actions.cancel')}</Button>
-          <Button size="sm" disabled={busy} onClick={() => void submit()}>{t('workflows.panel.saved.confirmAction')}</Button>
+          <Button size="sm" disabled={busy} aria-busy={busy} onClick={() => void submit()}><ButtonFeedback state={busy ? 'pending' : null}>{t('workflows.panel.saved.confirmAction')}</ButtonFeedback></Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

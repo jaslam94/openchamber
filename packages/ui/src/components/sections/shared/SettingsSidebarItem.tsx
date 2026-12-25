@@ -39,7 +39,7 @@ export const SettingsSidebarItem: React.FC<SettingsSidebarItemProps> = ({
 }) => {
   const hasActions = actions && actions.length > 0;
   const rowClassName = cn(
-    'group relative flex items-center rounded-md px-1.5 py-0.5 transition-all duration-200',
+    'group relative flex items-center rounded-md px-1.5 py-0.5 transition-colors duration-150',
     selected
       ? 'oc-selected'
       : 'hover:bg-interactive-hover',
@@ -63,7 +63,7 @@ export const SettingsSidebarItem: React.FC<SettingsSidebarItemProps> = ({
       <div className="flex min-w-0 flex-1 items-center">
         <button
           onClick={onSelect}
-          className="flex min-w-0 flex-1 flex-col gap-0 rounded-sm text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex min-w-0 flex-1 flex-col gap-0 rounded-[calc(5px*var(--oc-corners,1))] text-start outline-none oc-control-focus"
           tabIndex={0}
         >
           <div className="flex items-center gap-1.5">
@@ -86,7 +86,7 @@ export const SettingsSidebarItem: React.FC<SettingsSidebarItemProps> = ({
               <Button
                 size="icon"
                 variant="ghost"
-                className="h-6 w-6 flex-shrink-0 -me-1 opacity-100 transition-opacity md:opacity-0 md:group-hover:opacity-100 pointer-fine:hidden"
+                className="size-6 -me-1 opacity-100 transition-opacity md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100 pointer-fine:hidden"
               >
                 <Icon name="more" className="h-3.5 w-3.5" />
               </Button>

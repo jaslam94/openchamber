@@ -1,18 +1,15 @@
 import React from 'react';
 import { isDesktopShell, requestFileAccess, startDesktopWindowDrag } from '@/lib/desktop';
 import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
+import { Button, ButtonFeedback } from '@/components/ui/button';
 import { Icon } from "@/components/icon/Icon";
 import { loadDesktopSettings, updateDesktopSettings } from '@/lib/persistence';
-import { copyTextToClipboard } from '@/lib/clipboard';
 import { restartDesktopApp } from '@/lib/desktop';
 import { useI18n } from '@/lib/i18n';
 import { runtimeFetch } from '@/lib/runtime-fetch';
 import { useEnterprisePolicyStore } from '@/stores/useEnterprisePolicyStore';
-import { ScrollableOverlay } from '@/components/ui/ScrollableOverlay';
+import { InstallCommand } from './InstallCommand';
 
-const INSTALL_COMMAND = 'curl -fsSL https://opencode.ai/v2/install | bash';
-const WINDOWS_INSTALL_COMMAND = 'npm install -g @opencode/cli';
 const DOCS_URL = 'https://opencode.ai/download';
 
 type OnboardingPlatform = 'macos' | 'linux' | 'windows' | 'unknown';
@@ -24,34 +21,6 @@ type LocalSetupScreenProps = {
   onSwitchToRemote?: () => void;
 };
 
-function InstallCommand({ windows, onCopy, copyTitle }: { windows: boolean; onCopy: () => void; copyTitle: string }) {
-  return (
-    <div className="flex items-center justify-center gap-3">
-      <ScrollableOverlay as="code" outerClassName="overlay-scrollbar-wrapper--no-gutter flex-1 min-w-0" fillContainer={false} className="text-start whitespace-nowrap">
-        {windows ? (
-          <span style={{ color: 'var(--syntax-keyword)' }}>{WINDOWS_INSTALL_COMMAND}</span>
-        ) : (
-          <>
-            <span style={{ color: 'var(--syntax-keyword)' }}>curl</span>
-            <span className="text-muted-foreground"> -fsSL </span>
-            <span style={{ color: 'var(--syntax-string)' }}>https://opencode.ai/v2/install</span>
-            <span className="text-muted-foreground"> | </span>
-            <span style={{ color: 'var(--syntax-keyword)' }}>bash</span>
-          </>
-        )}
-      </ScrollableOverlay>
-      <button
-        onClick={onCopy}
-        className="inline-flex items-center text-muted-foreground hover:text-foreground transition-colors"
-        title={copyTitle}
-        aria-label={copyTitle}
-      >
-        <Icon name="file-copy" className="h-4 w-4" />
-      </button>
-    </div>
-  );
-}
-
 const HINT_DELAY_MS = 30000;
 
 export function LocalSetupScreen({
@@ -61,7 +30,6 @@ export function LocalSetupScreen({
   onSwitchToRemote,
 }: LocalSetupScreenProps) {
   const { t } = useI18n();
-  const [copied, setCopied] = React.useState(false);
   const [showHint, setShowHint] = React.useState(false);
   const [isDesktopApp, setIsDesktopApp] = React.useState(false);
   const [isRetrying, setIsRetrying] = React.useState(false);
@@ -176,16 +144,6 @@ export function LocalSetupScreen({
     }
   }, [isDesktopApp, opencodeBinary]);
 
-  const handleCopy = React.useCallback(async () => {
-    const result = await copyTextToClipboard(platform === 'windows' ? WINDOWS_INSTALL_COMMAND : INSTALL_COMMAND);
-    if (result.ok) {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } else {
-      console.error('Failed to copy:', result.error);
-    }
-  }, [platform]);
-
   const handleCheckAndContinue = React.useCallback(async () => {
     setIsChecking(true);
     setCheckError(null);
@@ -221,7 +179,7 @@ export function LocalSetupScreen({
           <Button
             variant="ghost"
             onClick={onBack}
-            className="p-0 text-muted-foreground hover:text-foreground"
+            className="p-0"
           >
             {t('onboarding.common.actions.back')}
           </Button>
@@ -237,7 +195,7 @@ export function LocalSetupScreen({
         </div>
 
         {platform === 'windows' && (
-          <div className="mx-auto max-w-2xl rounded-lg border border-border bg-background/50 p-4 text-start">
+          <div className="oc-tile mx-auto max-w-2xl rounded-[var(--oc-radius-tile)] p-4 text-start">
             <div className="text-sm text-foreground">{t('onboarding.localSetup.windows.title')}</div>
             <ol className="mt-2 list-decimal space-y-1 ps-5 text-sm text-muted-foreground">
               <li>{t('onboarding.localSetup.windows.stepRunInstallInWsl')}</li>
@@ -246,18 +204,7 @@ export function LocalSetupScreen({
           </div>
         )}
 
-        <div className="flex justify-center">
-          <div className="bg-background/60 backdrop-blur-sm border border-border rounded-lg px-5 py-3 font-mono text-sm w-fit">
-            {copied ? (
-              <div className="flex items-center justify-center gap-2" style={{ color: 'var(--status-success)' }}>
-                <Icon name="check" className="h-4 w-4" />
-                {t('onboarding.common.status.copiedToClipboard')}
-              </div>
-            ) : (
-              <InstallCommand windows={platform === 'windows'} onCopy={handleCopy} copyTitle={t('onboarding.common.copyToClipboard')} />
-            )}
-          </div>
-        </div>
+        <InstallCommand windows={platform === 'windows'} className="mx-auto w-fit max-w-full" />
 
         <a
           href={docsUrl}
@@ -269,25 +216,20 @@ export function LocalSetupScreen({
           <Icon name="external-link" className="h-3 w-3" />
         </a>
 
-        {checkError && (
-          <div className="mx-auto max-w-md rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive">
-            {checkError}
-          </div>
-        )}
-
         <div className="space-y-3">
           <Button
             type="button"
             onClick={handleCheckAndContinue}
             disabled={isChecking}
+            aria-busy={isChecking}
             className="w-full max-w-xs"
             size="lg"
           >
-            {isChecking ? t('onboarding.localSetup.actions.checking') : t('onboarding.localSetup.actions.checkAndContinue')}
+            <ButtonFeedback state={isChecking ? 'pending' : null}>{t('onboarding.localSetup.actions.checkAndContinue')}</ButtonFeedback>
           </Button>
 
-          <p className="text-xs text-muted-foreground">
-            {t('onboarding.localSetup.helper.checkAndContinue')}
+          <p role="status" className={checkError ? 'text-xs text-[var(--error-text)]' : 'text-xs text-muted-foreground'}>
+            {checkError ?? t('onboarding.localSetup.helper.checkAndContinue')}
           </p>
         </div>
 
@@ -306,7 +248,7 @@ export function LocalSetupScreen({
                 <>
                   <Button
                     type="button"
-                    variant="secondary"
+                    variant="outline"
                     onClick={handleBrowse}
                     disabled={isRetrying || !isDesktopApp}
                   >
@@ -314,10 +256,12 @@ export function LocalSetupScreen({
                   </Button>
                   <Button
                     type="button"
+                    variant="outline"
                     onClick={handleApplyPath}
                     disabled={isRetrying}
+                    aria-busy={isRetrying}
                   >
-                    {t('onboarding.localSetup.actions.apply')}
+                    <ButtonFeedback state={isRetrying ? 'pending' : null}>{t('onboarding.localSetup.actions.apply')}</ButtonFeedback>
                   </Button>
                 </>
               )}

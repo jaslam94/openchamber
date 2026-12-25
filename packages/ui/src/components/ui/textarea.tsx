@@ -170,7 +170,7 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
             outerClassName={outerClassName}
             scrollbarClassName={scrollbarClassName}
             className={cn(
-              "block w-full appearance-none resize-none bg-transparent text-foreground typography-markdown outline-none",
+              "block w-full appearance-none resize-none bg-transparent text-foreground caret-[var(--primary-base)] typography-markdown outline-none",
               "px-3 py-2 md:typography-ui-label",
               "placeholder:text-muted-foreground focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50",
               fillContainer ? "[field-sizing:fixed]" : "field-sizing-content",
@@ -196,9 +196,8 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
           ? { height: `${effectiveResizedHeight}px`, minHeight: 'fit-content' }
           : undefined}
         className={cn(
-          "oc-surface-elevated group/textarea relative flex w-full flex-col rounded-[var(--radius-xl)] bg-surface-elevated pb-2.5",
-          "oc-raised oc-field",
-          "hover:[&:not(:focus-within)]:[background-image:linear-gradient(var(--interactive-hover),var(--interactive-hover))]",
+          "oc-surface-elevated group/textarea relative flex w-full flex-col rounded-md bg-surface-elevated pb-2.5",
+          "oc-raised oc-field caret-[var(--primary-base)]",
           "has-[textarea:disabled]:pointer-events-none has-[textarea:disabled]:opacity-50",
           outerClassName,
         )}
