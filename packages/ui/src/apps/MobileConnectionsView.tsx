@@ -1,6 +1,7 @@
 import React from 'react';
 
 import { Icon } from '@/components/icon/Icon';
+import { BusyDots } from '@/components/ui/busy-dots';
 import { Button } from '@/components/ui/button';
 import { MobileOverlayPanel } from '@/components/ui/MobileOverlayPanel';
 import { MobileSheetRow, MobileSheetSection } from '@/components/ui/MobileSheetList';
@@ -35,7 +36,7 @@ import { MobileQrConnectionLoading, MobileQrScannerOverlay } from './MobileQrSca
 import { buildMobileHeaderValues, createMobileHeaderDrafts, type MobileHeaderDraft } from './mobileRequestHeaders';
 
 export type MobileConnectionNotice = {
-  kind: 'unreachable' | 'relay-limit' | 'auth-expired';
+  kind: 'connecting' | 'unreachable' | 'relay-limit' | 'auth-expired';
   label: string;
 };
 
@@ -276,7 +277,12 @@ export const MobileConnectionsView: React.FC<Props> = (props) => {
     </button>
   );
 
-  const noticeBanner = mode === 'welcome' && props.notice ? (
+  const noticeBanner = mode === 'welcome' && props.notice?.kind === 'connecting' ? (
+    <p role="status" className="px-1 text-center typography-meta text-muted-foreground">
+      {t('mobile.connect.splash.connectingTo')} {props.notice.label}
+      <BusyDots />
+    </p>
+  ) : mode === 'welcome' && props.notice ? (
     <div role="status" className="flex items-center gap-2.5 rounded-lg bg-[var(--status-warning-background)] px-3 py-2.5">
       <Icon name={props.notice.kind === 'auth-expired' ? 'lock' : 'cloud-off'} className="size-4 shrink-0 text-[var(--status-warning)]" />
       <p className="min-w-0 flex-1 typography-meta text-foreground">
