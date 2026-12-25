@@ -656,7 +656,6 @@ export function useComposerSubmission({
             }
         } else {
             await expandOutgoingSnippets();
-            // Emptying the composer and adding the message each fill a frame of their own.
             await nextPaint();
             if (!isSubmitRuntime()) { rollbackStaleSend(); return; }
         }

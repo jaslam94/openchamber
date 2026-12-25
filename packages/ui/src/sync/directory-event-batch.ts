@@ -1,3 +1,4 @@
+import { noteServerEvents } from "./server-event-turn"
 import type { StoreApi } from "zustand"
 import { type SyncEvent } from "@/lib/opencode/events"
 import { type DirectoryStore } from "./child-store"
@@ -22,6 +23,11 @@ export type DirectoryEventBatch = {
   globalSessionEvents: SyncEvent[]
   globalStatusEventsByDirectory: Map<string, SyncEvent[]>
   sessionMoves: SessionMove[]
+}
+
+export const beginServerEventBatch = (): DirectoryEventBatch => {
+  noteServerEvents()
+  return createDirectoryEventBatch()
 }
 
 export const createDirectoryEventBatch = (): DirectoryEventBatch => ({
