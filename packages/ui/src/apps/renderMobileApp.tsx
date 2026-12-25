@@ -24,7 +24,7 @@ import { installPenDragRelay } from '@/lib/penDragRelay';
 
 export function renderMobileApp(apis: RuntimeAPIs) {
   window.__OPENCHAMBER_SURFACE__ = 'mobile';
-  preloadMarkdownRenderer();
+  void preloadMarkdownRenderer();
   initializeSharedPreferences({
     logLabel: '[mobile-main]',
     onAppearanceSettled: markAppBootReady,
