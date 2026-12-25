@@ -167,7 +167,6 @@ const noteTheme = EditorView.theme({
     borderInlineStart: '2px solid var(--interactive-border)',
     paddingInlineStart: '0.75em',
   },
-  '.cm-placeholder': { color: 'var(--muted-foreground)' },
 });
 
 export const NoteEditor: React.FC<{
