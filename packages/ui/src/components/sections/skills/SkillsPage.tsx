@@ -211,7 +211,7 @@ const SkillsInstalledPage: React.FC = () => {
         setOriginalInstructions('');
         setOriginalDisableModelInvocation(false);
         setSupportingFiles([]);
-        setPendingFiles(skillDraft.pendingFiles || []);
+        setPendingFiles([]);
       } else if (selectedSkillName && selectedSkill) {
         setIsLoading(hydratedSkill.current !== skillEditorKey);
         try {
