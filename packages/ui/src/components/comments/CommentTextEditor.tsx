@@ -22,8 +22,6 @@ export interface CommentTextEditorProps {
     enterSubmits: boolean;
     imagePaste: CommentImagePaste;
     placeholder: string;
-    onBlur?: () => void;
-    maxLines?: number;
     className?: string;
     'aria-label'?: string;
 }
@@ -37,8 +35,6 @@ export function CommentTextEditor({
     enterSubmits,
     imagePaste,
     placeholder,
-    onBlur,
-    maxLines = 5,
     className,
     'aria-label': ariaLabel,
 }: CommentTextEditorProps) {
@@ -116,12 +112,11 @@ export function CommentTextEditor({
                 onSelectionChange={(selection) => fieldPicker.sync(editorRef.current?.getValue() ?? value, selection.start, false)}
                 onKeyDown={handleKeyDown}
                 onPaste={handlePaste}
-                onBlur={onBlur}
                 returnKeySends={commentKeys.returnKeySends}
                 preserveDeferredEnterShift={commentKeys.preserveDeferredEnterShift}
                 placeholder={placeholder}
                 spellCheck
-                maxLines={maxLines}
+                maxLines={5}
                 aria-label={ariaLabel ?? placeholder}
             />
         </div>
