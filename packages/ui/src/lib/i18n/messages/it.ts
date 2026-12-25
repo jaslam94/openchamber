@@ -2100,7 +2100,7 @@ export const dict = {
   'chat.goal.cancelDialog.description': "L'agente smetterà automaticamente di lavorare per questo obiettivo.",
   'chat.goal.cancelDialog.keep': "Mantieni obiettivo",
   'chat.goal.cancelDialog.confirm': "Annulla obiettivo",
-  'chat.suggestion.applyAria': "Usa il messaggio suggerito",
+  'chat.suggestion.groupAria': 'Risposte suggerite',
   'chat.suggestion.dismissAria': "Ignora suggerimento",
   'header.actions.toggleTerminalPanelAria': "Mostra o nascondi il pannello terminale",
   'terminalView.stream.processExitedMessage': "\r\n[Processo terminato{exitCodeSegment}{signalSegment}]\r\n",

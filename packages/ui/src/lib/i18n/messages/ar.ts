@@ -2222,7 +2222,7 @@ export const dict: Record<I18nKey, string> = {
   'chat.goal.cancelDialog.description': 'سيتوقف الوكيل عن العمل نحو هذا الهدف تلقائيًا.',
   'chat.goal.cancelDialog.keep': 'الإبقاء على الهدف',
   'chat.goal.cancelDialog.confirm': 'إلغاء الهدف',
-  'chat.suggestion.applyAria': 'استخدام الرسالة المقترحة',
+  'chat.suggestion.groupAria': 'الردود المقترحة',
   'chat.suggestion.dismissAria': 'تجاهل الاقتراح',
   'header.actions.toggleTerminalPanelAria': 'إظهار/إخفاء لوحة الطرفية',
   'terminalView.stream.processExitedMessage': "\r\n[انتهت العملية{exitCodeSegment}{signalSegment}]\r\n",

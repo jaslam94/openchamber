@@ -2348,7 +2348,7 @@ export const dict: LocaleDictionary = {
   "chat.goal.cancelDialog.description": "O axente deixará de traballar automaticamente cara a este obxectivo.",
   "chat.goal.cancelDialog.keep": "Manter o obxectivo",
   "chat.goal.cancelDialog.confirm": "Cancelar o obxectivo",
-  "chat.suggestion.applyAria": "Usar a mensaxe suxerida",
+  "chat.suggestion.groupAria": "Respostas suxeridas",
   "chat.suggestion.dismissAria": "Descartar a suxestión",
   "header.actions.toggleTerminalPanelAria": "Amosar ou ocultar o panel do terminal",
   "terminalView.stream.processExitedMessage": "\r\n[Proceso rematado{exitCodeSegment}{signalSegment}]\r\n",

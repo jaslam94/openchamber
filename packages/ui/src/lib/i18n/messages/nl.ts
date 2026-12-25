@@ -2368,7 +2368,7 @@ export const dict: LocaleDictionary = {
   'chat.goal.cancelDialog.description': 'De agent stopt dan automatisch met het werken aan deze goal.',
   'chat.goal.cancelDialog.keep': 'Goal behouden',
   'chat.goal.cancelDialog.confirm': 'Goal annuleren',
-  'chat.suggestion.applyAria': 'Voorgesteld bericht gebruiken',
+  'chat.suggestion.groupAria': 'Voorgestelde antwoorden',
   'chat.suggestion.dismissAria': 'Suggestie sluiten',
   'header.actions.toggleTerminalPanelAria': 'Terminalpaneel tonen of verbergen',
   'terminalView.stream.processExitedMessage': '\r\n[Proces beëindigd{exitCodeSegment}{signalSegment}]\r\n',

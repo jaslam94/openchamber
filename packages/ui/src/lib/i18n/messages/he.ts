@@ -2221,7 +2221,7 @@ export const dict = {
   'chat.goal.cancelDialog.description': 'הסוכן יפסיק לעבוד אוטומטית לקראת היעד הזה.',
   'chat.goal.cancelDialog.keep': 'השאר את היעד',
   'chat.goal.cancelDialog.confirm': 'בטל יעד',
-  'chat.suggestion.applyAria': 'השתמש בהודעה המוצעת',
+  'chat.suggestion.groupAria': 'תשובות מוצעות',
   'chat.suggestion.dismissAria': 'דחה את ההצעה',
   'header.actions.toggleTerminalPanelAria': 'הצג/הסתר את חלונית המסוף',
   'terminalView.stream.processExitedMessage': "\r\n[התהליך הסתיים{exitCodeSegment}{signalSegment}]\r\n",

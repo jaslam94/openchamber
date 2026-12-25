@@ -2333,7 +2333,7 @@ export const dict: Record<I18nKey, string> = {
   'chat.goal.cancelDialog.description': '智能体将停止自动朝该目标工作。',
   'chat.goal.cancelDialog.keep': '保留目标',
   'chat.goal.cancelDialog.confirm': '取消目标',
-  'chat.suggestion.applyAria': '使用建议的消息',
+  'chat.suggestion.groupAria': '建议的回复',
   'chat.suggestion.dismissAria': '关闭建议',
   'header.actions.toggleTerminalPanelAria': '切换终端面板',
   'terminalView.stream.processExitedMessage': '\r\n[进程已退出{exitCodeSegment}{signalSegment}]\r\n',

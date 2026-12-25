@@ -2231,7 +2231,7 @@ export const dict = {
   'chat.goal.cancelDialog.description': 'Agent bu hedef için otomatik çalışmayı durduracak.',
   'chat.goal.cancelDialog.keep': 'Hedefi koru',
   'chat.goal.cancelDialog.confirm': 'Hedefi iptal et',
-  'chat.suggestion.applyAria': 'Önerilen mesajı kullan',
+  'chat.suggestion.groupAria': 'Önerilen yanıtlar',
   'chat.suggestion.dismissAria': 'Öneriyi kapat',
   'header.actions.toggleTerminalPanelAria': 'Terminal panelini aç/kapat',
   'terminalView.stream.processExitedMessage': '\r\n[İşlem sonlandı{exitCodeSegment}{signalSegment}]\r\n',
