@@ -160,7 +160,7 @@ export const UnifiedReviewScopeView: React.FC<UnifiedReviewScopeViewProps> = ({
     prChangeRequestTerm, commitComparison, selectedCommitHash, chooseCommit, branches, setBaseOverride, clearBaseOverride,
     qualifiedBranchBase, branchBaseSource, isBranchBaseResolved, shownBaseMissing, showBranchOption, setComparisonRetryRevision,
     commentOrigin, changeRequestReview, reviewProvider, comparison, commitFiles, commitFilesError, branchFiles,
-    branchFilesError, fetchComparisonDiffEntry, loadFullComparisonDiff, comparisonDiffData, comparisonRangeKey, branchFileCount,
+    branchFilesError, fetchComparisonDiffEntry, loadFullComparisonDiff, readComparisonPatch, comparisonDiffData, comparisonRangeKey, branchFileCount,
     comparisonPathRevisions, changedFiles,
   } = useDiffViewComparisons({
     currentSessionId: turnSessionId,
@@ -430,6 +430,7 @@ export const UnifiedReviewScopeView: React.FC<UnifiedReviewScopeViewProps> = ({
         commentOrigin={activeDiffScope === 'turn' ? turnOrigin : commentOrigin}
         onRetryComparisonDiff={isComparison ? handleRetryComparisonDiff : undefined}
         loadFullComparisonDiff={isComparison ? loadFullComparisonDiff : undefined}
+        readComparisonPatch={isComparison ? readComparisonPatch : undefined}
         fullContext={isComparison && showsWholeFile(file.path)}
         readOnlyActions
         hunkActionsEnabled={false}
