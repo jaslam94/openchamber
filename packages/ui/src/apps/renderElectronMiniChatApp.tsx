@@ -18,9 +18,11 @@ import { ElectronMiniChatApp } from './ElectronMiniChatApp';
 import { readMiniChatConfig } from './miniChatConfig';
 import { initializeSharedPreferences } from './initializeSharedPreferences';
 import { installPenDragRelay } from '@/lib/penDragRelay';
+import { installPointerFocus } from '@/lib/pointerFocus';
 
 export function renderElectronMiniChatApp(apis: RuntimeAPIs) {
   installPenDragRelay();
+  installPointerFocus();
   markMiniChatWindow();
   startConnectionRecoveryWatch();
   initializeSharedPreferences({ logLabel: '[mini-chat-main]' });

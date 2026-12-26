@@ -21,6 +21,7 @@ import { installRuntimeEndpointReset } from './apps/runtimeEndpointReset'
 import { forgetLayoutForSafeStart, isDesktopSafeStart } from './lib/desktopSafeStart'
 import { prefetchOpenCodeCompatibility } from './components/update/openCodeCompatibilityCheck'
 import { installPenDragRelay } from './lib/penDragRelay'
+import { installPointerFocus } from './lib/pointerFocus'
 
 declare global {
   interface Window {
@@ -36,6 +37,7 @@ initializeLocale();
 if (isDesktopSafeStart()) forgetLayoutForSafeStart();
 installRuntimeEndpointReset();
 installPenDragRelay();
+installPointerFocus();
 prefetchOpenCodeCompatibility();
 
 // Initialize settings asynchronously — the app renders with defaults first
